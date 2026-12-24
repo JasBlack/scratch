@@ -30,8 +30,8 @@ export class Arm {
   chain(W, HQ, S0, wrist, turns) {
     const back = V(0, -1, 0).applyQuaternion(HQ), want = V().subVectors(S0, W).normalize(), ang = back.angleTo(want), dir = ang < 1e-3 ? want : back.clone().applyAxisAngle(V().crossVectors(back, want).normalize(), Math.min(ang * .82, wrist)), E = V().copy(W).addScaledVector(dir, FORE), S = S0.clone(), p = V(); let hurt = 0;
     for (let n = 0; n <= turns; n++) { hurt = 0;
-      for (const f of [.45, .75, 1]) { p.lerpVectors(W, E, f); const r = .046 + .014 * f, h = r + .012 - this.d(p); if (h > 0) { hurt += h * h; if (n < turns) E.addScaledVector(this.slope(p), h / f * .9); } }
-      for (const m of [.12, .26, .42]) { const l = E.distanceTo(S), f = Math.min(.9, m / l); p.lerpVectors(E, S, f); const h = .078 - this.d(p); if (h > 0) { hurt += h * h * .7; if (n < turns) { const g = this.slope(p); E.addScaledVector(g, h * (1 - f) * .8); S.addScaledVector(g, h * (.4 + f)); } } }
+      for (const f of [.25, .5, .75, 1]) { p.lerpVectors(W, E, f); const r = .044 + .016 * f, h = r + .012 - this.d(p); if (h > 0) { hurt += h * h; if (n < turns && f > .3) E.addScaledVector(this.slope(p), h / f * .9); } }
+      for (const m of [.12, .26, .40, .55]) { const l = E.distanceTo(S), f = Math.min(.9, m / l); p.lerpVectors(E, S, f); const h = .078 - this.d(p); if (h > 0) { hurt += h * h * .7; if (n < turns) { const g = this.slope(p); E.addScaledVector(g, h * (1 - f) * .8); S.addScaledVector(g, h * (.4 + f)); } } }
       if (!hurt) break; E.sub(W).setLength(FORE).add(W); }
     const d = E.clone().sub(W).normalize(), a = back.angleTo(d), over = Math.max(0, a - wrist * 1.12); if (over) { E.copy(W).addScaledVector(back.clone().applyAxisAngle(V().crossVectors(back, d).normalize(), wrist * 1.12), FORE); } // a wrist only bends so far
     return { E, S, a, hurt, over };
@@ -42,8 +42,8 @@ export class Arm {
     const { p, q } = this.pose(a.P, a.Q, a.pv, w, a.F, a.fq), c = V(); let bad = 0; const HQ = q.clone().multiply(a.hq), W = a.hp.clone().applyQuaternion(q).add(p), n = a.n;
     for (const [x, y, z, r] of HAND) { c.set(x, y, z).applyQuaternion(HQ).add(W); const h = r + .006 - this.d(c); if (h > 0) bad += h * h; }
     for (const t of a.tool) { c.copy(t).applyQuaternion(q).add(p); const h = .007 - this.d(c); if (h > 0) bad += h * h; }
-    const S = a.S(W), k = this.chain(W, HQ, S, a.wrist, 2), [, cp, , ct] = a.free, tilt = w[1] * w[1] + w[2] * w[2], low = Math.max(0, k.E.y - W.y); // an elbow hangs down when it can
-    return bad * 9000 + k.hurt * 6000 + k.over * k.over * 30 + Math.max(0, k.a - .55) ** 2 * 3 + w[0] * w[0] * cp + tilt * ct + low * 1.5 + (w[3] || 0) * (a.back ? 1.2 : 14); // what does not fit is held off a little
+    const S = a.S(W), k = this.chain(W, HQ, S, a.wrist, 3), [, cp, , ct] = a.free, tilt = w[1] * w[1] + w[2] * w[2], low = Math.max(0, k.E.y - W.y), t = k.S.clone().sub(W).normalize(), off = k.E.clone().sub(W), left = Math.max(0, -off.addScaledVector(t, -off.dot(t)).dot(a.right)), cam = this.A.cam.position, close = Math.max(0, cam.distanceTo(W) * .66 - cam.distanceTo(k.E)); // an elbow hangs down when it can, and points out to the right
+    return bad * 9000 + k.hurt * 6000 + k.over * k.over * 30 + Math.max(0, k.a - .55) ** 2 * 3 + w[0] * w[0] * cp + tilt * ct + low * 3 + left * 9 + close * 4 + (w[3] || 0) * (a.back ? 1.2 : 14); // what does not fit is held off a little
   }
   // the way in for this frame: the one in use, small changes to it, and a few of the others in turn
   find(a, was, all) {

@@ -15,7 +15,7 @@ bool walk(vec3 o,vec3 d,float pix,int N,out float t,out float cover){
 
 const LOOK = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler3D uPaint,uSkin; uniform sampler2D uTable; uniform sampler2DArray uPhotos,uSmall; uniform vec2 uPhotoPx; uniform vec3 uSunDir; uniform vec4 uLamp; uniform float uTime;
+uniform sampler3D uPaint,uSkin,uFull; uniform float uCell; uniform sampler2D uTable; uniform sampler2DArray uPhotos,uSmall; uniform vec2 uPhotoPx; uniform vec3 uSunDir; uniform vec4 uLamp; uniform float uTime;
 #if NUM_DIR_LIGHT_SHADOWS > 0
 uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 #endif
@@ -37,8 +37,10 @@ vec3 marble(vec3 p,float fp,out float crystal){ vec3 q=p*.0052; vec3 w=vec3(fb3(
   float cloud=fb3(q*1.7+r*.5+51.); vec3 c=mix(vec3(.80,.785,.755),vec3(.69,.695,.70),smoothstep(.38,.62,cloud)); c=mix(c,vec3(.36,.37,.385),.72*pow(smoothstep(.86,1.,v1),2.)); c=mix(c,vec3(.46,.455,.45),.45*pow(smoothstep(.90,1.,v2),2.)); c=mix(c,vec3(.70,.60,.45),.25*smoothstep(.6,.75,fb3(r*.8+77.)));
   crystal=vn3(p*1.35)*smoothstep(1.2,.2,fp); return c*(.95+.09*crystal); }
 uniform vec2 uMix; int row(float L){ float n=uN-uMix.y; return int(L<n?mod(L+uMix.x,n):L); } // each sculpture has the coats in its own order, your photos stay on top
+// far off, where several coats share a pixel, every 2nd, 4th, 8th one stands for its neighbours: bands stay clean instead of turning to noise
+float gBand;
 vec3 coat(float s,vec3 p,vec3 w,vec2 f,out float gloss){
-  float L=clamp(floor(s),0.,uN-1.),k=s-L; ivec2 i=ivec2(row(L),0); vec4 t=texelFetch(uTable,i,0); gloss=mix(.34,.82,t.g); float und=smoothstep(.25,.15,k); return lin(mix(wrap(floor(t.r*255.+.5),p,w,f),texelFetch(uTable,i+ivec2(0,1),0).rgb,und)); }
+  float m=uN-.001-max(0.,s),L=clamp(uN-1.-floor(m/gBand)*gBand,0.,uN-1.),k=1.-fract(m/gBand); ivec2 i=ivec2(row(L),0); vec4 t=texelFetch(uTable,i,0); gloss=mix(.34,.82,t.g); float und=smoothstep(.25,.15,k)*(gBand>1.?.45:1.); return lin(mix(wrap(floor(t.r*255.+.5),p,w,f),texelFetch(uTable,i+ivec2(0,1),0).rgb,und)); }
 vec3 slope(vec3 p,float e){ vec2 k=vec2(1.,-1.); return k.xyy*solid(p+k.xyy*e)+k.yyx*solid(p+k.yyx*e)+k.yxy*solid(p+k.yxy*e)+k.xxx*solid(p+k.xxx*e); }
 `;
 
@@ -60,17 +62,22 @@ const MAIN = /* glsl */`
   vec4 sk=mark(uSkin,p),pt=mark(uPaint,p); float near=smoothstep(1.3,.25,fp);
   // colour: a few looks across the pixel so thin rings stay smooth from far away
   vec3 u1=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):vec3(1.,0.,0.)),u2=cross(n,u1); float tilt=1./max(.25,-dot(n,d)); vec3 col=vec3(0.); float gl=0.,st=0.,sm=0.,s0=1e9,s1=-1e9; vec2 f=vec2(fp)*tilt/PIC; float NT=uN*uT;
-  for(int i=0;i<LOOKS;i++){ float a=float(i)*2.4+.6; vec3 q=p+(u1*cos(a)+u2*sin(a))*fp*tilt*(i==0?.0:.42)+j; float z=dep(q,d0(q)),s=uN-.03-z/uT; if(!cut) s=max(s,uN-.8); s0=min(s0,s); s1=max(s1,s); float g; if(s>0.){ col+=coat(s,q,w,f,g); gl+=g; } else { float cr; col+=marble(q,fp,cr); gl+=.52-.1*cr; st+=1.; } }
+  float many=fp*tilt*sqrt(max(0.,1.-dot(n,nd)*dot(n,nd)))/uT*(cut?1.:0.),lod=max(0.,log2(max(many,.01)*2.6)); j*=1./(1.+many*.9);
+  for(int i=0;i<LOOKS;i++){ gBand=exp2(floor(lod+hash21(gl_FragCoord.xy*.37+float(i)*7.)*.999*step(.001,lod)));
+   float a=float(i)*2.4+.6; vec3 q=p+(u1*cos(a)+u2*sin(a))*fp*tilt*(i==0?.0:.42)+j; float z=dep(q,d0(q)),s=uN-.03-z/uT; if(!cut) s=max(s,uN-.8); s0=min(s0,s); s1=max(s1,s); float g; if(s>0.){ col+=coat(s,q,w,f,g); gl+=g; } else { float cr; col+=marble(q,fp,cr); gl+=.52-.1*cr; st+=1.; } }
   col/=float(LOOKS); gl/=float(LOOKS); st/=float(LOOKS);
-  col=mix(col,vec3(.21,.165,.15),.72*smoothstep(4.,20.,s1-s0)*(1.-st));
+  col=mix(col,vec3(.21,.165,.15),.22*smoothstep(10.,40.,s1-s0)*(1.-st));
   // a surface of its own: rolled and sprayed paint, brush lines, chipped stone
   vec3 b=vec3(0.); float sand=sk.b;
   if(st<.99){ vec3 k=vec3(1.3*PIC.x/uPhotoPx.x); float slot=floor(texelFetch(uTable,ivec2(row(floor(clamp(uN-.03-dep(p,dd)/uT,0.,uN-1.))),0),0).r*255.+.5); vec3 lu=vec3(.3,.59,.11); float c0=dot(wrap(slot,p,w,f),lu); b+=(u1*(dot(wrap(slot,p+u1*k,w,f),lu)-c0)+u2*(dot(wrap(slot,p+u2*k,w,f),lu)-c0))*.5*(1.-sand*.8); }
   float g0=vn3(p*.9)+.5*vn3(p*2.1); vec3 gg=vec3(vn3((p+vec3(.4,0,0))*.9)+.5*vn3((p+vec3(.4,0,0))*2.1),vn3((p+vec3(0,.4,0))*.9)+.5*vn3((p+vec3(0,.4,0))*2.1),vn3((p+vec3(0,0,.4))*.9)+.5*vn3((p+vec3(0,0,.4))*2.1))-g0;
+  // a hundred coats put on by hand: a wavy skin with runs in it, seen in the way it mirrors the room
+  if(st<.5&&!cut){ vec3 q=p*vec3(.045,.011,.045),r=p*.021; float a0=vn3(q)+1.3*vn3(r); vec3 wv=vec3(vn3(q+vec3(.3,0,0))+1.3*vn3(r+vec3(.14,0,0)),vn3(q+vec3(0,.0733,0))+1.3*vn3(r+vec3(0,.14,0)),vn3(q+vec3(0,0,.3))+1.3*vn3(r+vec3(0,0,.14)))-a0; b+=wv*.32; }
   b+=gg*near*mix(mix(.11,.32,raw),.62,st)*(1.-.8*sand); b-=n*dot(b,n); n=normalize(n-b);
   // shade from the shape itself, near and wide
-  float ao=1.,oc=0.; float sc=1.; for(int i=0;i<5;i++){ float h=i==0?2.2:i==1?6.:i==2?15.:i==3?36.:80.; oc+=clamp((h-solid(p+n*h))/h,0.,1.)*sc; sc*=.8; } ao=clamp(1.-oc*.52,.12,1.);
-  W.wp=(modelMatrix*vec4(p,1.)).xyz; vec3 Ls=uLamp.w>.5?normalize(uLamp.xyz-W.wp):uSunDir,l=transpose(R)*Ls; float sun=1.; { float h=.5+hash21(gl_FragCoord.xy)*.5; for(int i=0;i<SUNS;i++){ float f=solid(p+n*.35+l*h); sun=min(sun,clamp(.5+f/(h*.11+.25),0.,1.)); if(sun<.02) break; h+=clamp(f,.6+h*.12,14.); if(h>90.) break; } }
+  float oc=0.; for(int i=0;i<2;i++){ float h=i==0?2.2:6.; oc+=clamp((h-solid(p+n*h))/h,0.,1.)*(i==0?.22:.2); }
+  float wide=0.; for(int i=0;i<4;i++){ float h=uCell*(i==0?1.6:i==1?3.2:i==2?6.4:12.); wide+=textureLod(uFull,(p+n*h-uLo)/uBox,i==0?.6:i==1?1.6:i==2?2.6:3.5).r*(i==0?.30:i==1?.34:i==2?.34:.26); } float ao=clamp((1.-oc)*exp(-wide*2.2),.06,1.);
+  W.wp=(modelMatrix*vec4(p,1.)).xyz; vec3 Ls=uLamp.w>.5?normalize(uLamp.xyz-W.wp):uSunDir,l=transpose(R)*Ls; float sun=1.; { float h=.5+hash21(gl_FragCoord.xy)*.5; for(int i=0;i<SUNS;i++){ float f=solid(p+n*.35+l*h); sun=min(sun,clamp(.5+f/(min(h*.11,2.2)+.25),0.,1.)); if(sun<.02) break; h+=clamp(f,.6+h*.12,14.); if(h>90.) break; } }
   // dust in fresh cuts, burnt paint, water
   float chalk=raw*(1.-sand*.6)*(1.-st); col=mix(col,col*1.05+.03,chalk*.5);
  

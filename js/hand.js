@@ -11,6 +11,9 @@ import { toWorld, clamp, damp, rnd } from './space.js';
 const V = (...a) => new THREE.Vector3(...a), FING = ['index', 'middle', 'ring', 'little'], ONE = V(1, 1, 1);
 const SKIN = { light: [1, 1, 1], tan: [.88, .76, .68], brown: [.50, .36, .28], dark: [.27, .18, .14] };
 
+// turn towards something, as fast as a wrist can and no faster
+const turnTo = (q, to, k, most, dt) => q.clone().slerp(to, Math.min(1 - Math.exp(-dt * k), most * dt / Math.max(1e-4, q.angleTo(to))));
+
 export class Hand {
   constructor(scene, A) {
     this.A = A; this.scene = scene; this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
@@ -80,9 +83,9 @@ export class Hand {
     const Rz = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s.phi), lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.pitch + Math.sin(now * 1.1) * .008 * idle, -s.roll + Math.sin(now * .7) * .008 * idle, 0)), Q1 = lean.multiply(Rz).multiply(Q);
     { const n = V(0, 0, 1).applyQuaternion(Q1), nz = Math.max(.35, n.z), k = off > 0 ? (T.position.z - (H.z || 0) / 1000) / nz : -(this.cur.ball || 0); T.position.x += n.x * k; T.position.y += n.y * k; }
     // the way in: worked out as if the hand hung still, then the swing and the shaking ride on it
-    const gm = this.cur.grips.M, fq = F ? s.fq = !s.fq || k ? F.q.clone() : s.fq.clone().slerp(F.q, 1 - Math.exp(-dt * 13)) : s.fq = null, pv = F ? V() : V(T.position.x, T.position.y, (H.z || 0) / 1000), at = F ? F.p : pv, hq = new THREE.Quaternion().setFromRotationMatrix(gm), hp = V().setFromMatrixPosition(gm);
-    const jump = k || !s.at || s.at.distanceTo(at) > .12; s.at = at.clone(); this.reach.look(at); const way = s.way = this.reach.find({ P: T.position, Q: Q1, pv, F, fq, hp, hq, tool: this.cur.out || [], wrist: h.wrist ?? .75, free: free(this.cur.id), back: off > 0, S: W => this.shoulder(W, view, F) }, s.way || { w: [0, 0, 0, 0] }, jump);
-    s.w = k || !s.w ? [...way.w] : s.w.map((x, i) => damp(x, way.w[i], down ? 7 : 10, dt));
+    const gm = this.cur.grips.M, fq = F ? s.fq = !s.fq || k ? F.q.clone() : turnTo(s.fq, F.q, 10, 4.2, dt) : s.fq = null, pv = F ? V() : V(T.position.x, T.position.y, (H.z || 0) / 1000), at = F ? F.p : pv, hq = new THREE.Quaternion().setFromRotationMatrix(gm), hp = V().setFromMatrixPosition(gm);
+    const jump = k || !s.at || s.at.distanceTo(at) > .12; s.at = at.clone(); this.reach.look(at); const way = s.way = this.reach.find({ P: T.position, Q: Q1, pv, F, fq, hp, hq, tool: this.cur.out || [], wrist: h.wrist ?? .75, free: free(this.cur.id), back: off > 0, right: V(1, 0, 0).transformDirection(this.A.cam.matrixWorld), S: W => this.shoulder(W, view, F) }, s.way || { w: [0, 0, 0, 0] }, jump);
+    s.w = k || !s.w ? [...way.w] : s.w.map((x, i) => x + clamp(damp(x, way.w[i], down ? 6 : 9, dt) - x, -2.6 * dt, 2.6 * dt));
     T.quaternion.copy(Q1); if (sw) { const pv = V(0, -.46, .10).applyQuaternion(Q1), sq = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(Q1), -sw * .62); T.position.add(pv).sub(pv.applyQuaternion(sq)); T.quaternion.premultiply(sq); }
     { const o = this.reach.pose(T.position, T.quaternion, pv, s.w, F, fq); T.position.copy(o.p); T.quaternion.copy(o.q); } // everything above was worked out against a flat wall
     if (s.on !== !!F) { if (s.lp && !k) { s.jp = s.lp.clone().sub(T.position); s.jq = s.lq.clone().multiply(T.quaternion.clone().invert()); } s.on = !!F; } // from one surface to the other in one move
@@ -91,7 +94,7 @@ export class Hand {
     // hand from tool, forearm from elbow
     const HW = T.matrixWorld.clone().multiply(this.cur.grips.M), W = V(), HQ = new THREE.Quaternion(), sc = V(); HW.decompose(W, HQ, sc);
     const St = this.shoulder(W, view, F), back = V(0, -1, 0).applyQuaternion(HQ), c = this.reach.chain(W, HQ, St, h.wrist ?? .75, 5); if (k) s.S.copy(c.S); else s.S = s.S.clone().lerp(c.S, 1 - Math.exp(-dt * 6));
-    const to = c.E.sub(W).normalize(), dirA = k || !s.fore ? to : s.fore.clone().lerp(to, 1 - Math.exp(-dt * 12)).normalize(); s.fore = dirA.clone();
+    const to = c.E.sub(W).normalize(), dirA = k || !s.fore ? to : (() => { const a = s.fore.angleTo(to); return a < 1e-4 ? to : s.fore.clone().lerp(to, Math.min(1 - Math.exp(-dt * 10), 4.5 * dt / a)).normalize(); })(); s.fore = dirA.clone();
     const FQ = new THREE.Quaternion().setFromUnitVectors(back, dirA).multiply(HQ), f = this.bones.forearm, hb = this.bones.hand;
     // put the wrist joint exactly where the hand wants it
     f.quaternion.identity(); f.position.set(0, 0, 0); const wq = hb.position.clone(); let r = f.parent; while (r && r !== this.arm) { r.position.set(0, 0, 0); r.quaternion.identity(); r = r.parent; }
