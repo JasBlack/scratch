@@ -29,7 +29,7 @@ export const PLACES = {
     spots: [['tv', 'L-.9', .75, .7, 1.9], ['armchair', 'R+1.35', .75, 1.3, 2.3]], stands: [['L-1.45', 1.42, 2.0]], all: true, walk: { x: ['L-2.5', 'R+2.5'], z: [.4, 9] }, build: room },
   gallery: { name: 'gallery', low: .3, base: ['limewash', 2500, 1, 'plaster'], tint: [1.17, 1.17, 1.18], air: [.03, 700], hdr: 'gallery', rot: 0, bg: 1, env: 1, bounce: [.70, .69, .66], sun: [-38, 33, 0xfff4e6, 2.45], all: true, walk: { x: [-5.3, 5.3], z: [.35, 9.15] },
     stands: [['L-1.3', 1.40, 1.95], ['R+1.5', 1.30, 2.35], [1.3, 1.38, 4.9], [-2.35, 1.35, 5.3], [3.75, 1.35, 7.0]],
-    things: [], spots: [['room', 0, 1.62, 3.3, 5.8], ['bench', -3.45, .7, 7.75, 1.4]], build: buildGallery },
+    things: [], spots: [['room', -.5, 1.55, 1.75, 7.4, .3], ['bench', -3.45, .7, 7.75, 1.4]], build: buildGallery },
 };
 
 export function makePlaces(scene, A) {
@@ -54,7 +54,7 @@ export function makePlaces(scene, A) {
     const P = PLACES[id]; job++; S.id = id; if (A.sound) { A.sound.near = P.air; if (A.sound.ctx) A.sound.ambience(); } S.P = P; if (g) empty(); setBase(P.low); S.uY.value = WALL_Y; A.wall.position.y = WALL_Y; g = new THREE.Group(); scene.add(g); S.bodies = []; S.back = null; S.top = S.deep = 0; S.seen = S.balls = null; S.own = []; S.far = Math.max(7.5, MM_W / 1000 * 1.72); S.lit = null;
     const [n, mm, kind] = P.base; for (const t of [U.uBrick.value, U.uBrickN.value]) t?.dispose(); U.uBrick.value = tex(n + '_albedo.webp'); U.uBrickN.value = tex(n + '_normal.webp'); U.uBrickMM.value = mm; U.uBase.value = kind; U.uTint.value.set(...(P.tint || [1, 1, 1]));
     A.sun.color.set(P.sun[2]); A.sun.intensity = P.sun[3]; A.sun.visible = P.sun[3] > 0; A.lamp.visible = !!P.lamp; A.lamp.color.set(P.sun[2]); A.lamp.intensity = P.lamp || 0; A.lampFar = P.lampFar;
-    const up = P.build(kit); S.range = [-MM_W / 2000 - 3, MM_W / 2000 + (S.reach || 5.5)]; S.spots = P.spots.map(([name, x, y, z, d]) => ({ name, x: X(x), y, z, d }));
+    const up = P.build(kit); S.range = [-MM_W / 2000 - 3, MM_W / 2000 + (S.reach || 5.5)]; S.spots = P.spots.map(([name, x, y, z, d, yaw]) => ({ name, x: X(x), y, z, d, yaw }));
     const s = A.store.get('sun-' + id, P.sun); A.setSun(s[0], s[1]);
     // where sculptures may float, how far you may walk, and whether you can look round freely
     S.stands = (P.stands || []).map(([x, y, z]) => new THREE.Vector3(X(x), y, z)); S.walk = P.walk ? { x: P.walk.x.map(X), z: [P.walk.z[0], Math.min(P.walk.z[1], (S.deep || 99) - .1)] } : null; S.all = !!P.all;

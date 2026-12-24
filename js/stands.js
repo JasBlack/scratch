@@ -10,7 +10,7 @@ export function setupShapes(A) {
   const get = id => { if (!baked.has(id)) { const p = bake(id, D); p.catch(() => baked.delete(id)); baked.set(id, p); } return baked.get(id); };
   const many = () => S.stands.length > 1;
   A.takeAway = s => { if (A.on() === s) A.leave(); if (A.roam.focus === s) A.roam.focus = null; for (const k of A.hand.stuck.filter(k => k.on === s)) { A.scene.remove(k.m); A.hand.stuck.splice(A.hand.stuck.indexOf(k), 1); } A.solids.splice(A.solids.indexOf(s), 1); s.dispose(); A.renderer.resetState(); };
-  function stand(d, i) { const s = new Solid(A, d); s.shape = d.id; s.slot = i; s.coats(A.sim.N, A.sim.T); s.home = S.stands[i].clone(); s.turn = i * 1.3; A.solids.push(s); A.scene.add(s.root); s.pose(); return s; }
+  function stand(d, i) { const s = new Solid(A, d); s.shape = d.id; s.part = Math.max(0, SHAPES.findIndex(q => q.id === d.id) + 1) * .17; s.slot = i; s.coats(A.sim.N, A.sim.T); s.home = S.stands[i].clone(); s.turn = i * 1.3; A.solids.push(s); A.scene.add(s.root); s.pose(); return s; }
   // on coming into a place
   A.setShapes = async () => {
     const me = ++job, id = A.store.get('shape', 'knot'), list = many() ? SHAPES.map((s, i) => [s.id, i]) : SHAPES.some(s => s.id === id) ? [[id, 0]] : [];

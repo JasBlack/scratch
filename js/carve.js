@@ -62,11 +62,11 @@ export class Solid {
     // the coarse copy
     this.c = [d.cnx, d.cny, d.cnz]; this.D = d.cpu; this.cut = null; this.cutWas = null; this.boxes = []; this.dirty = new Set(); this.marked = new Set(); this.undoList = []; this.stroke = null; this.take = null; this.wetUntil = 0;
     this.T = .55; this.N = 100; this.o = [0, 0]; this.p = V(0, 0, 0); this.n = V(0, 0, 1); this.x = V(1, 0, 0); this.y = V(0, 1, 0);
-    const u = this.u = { uD0: { value: lend(A, this.tD) }, uCut: { value: lend(A, k.main.cut) }, uIdx: { value: lend(A, this.tI) }, uPaint: { value: lend(A, k.main.paint) }, uSkin: { value: lend(A, k.main.skin) }, uLo: { value: this.lo }, uBox: { value: this.box }, uAtl: { value: V(...k.main.grid).multiplyScalar(C) }, uVox: { value: this.vox }, uN: { value: 100 }, uT: { value: .55 }, uVoxD: { value: d.vox } };
+    const u = this.u = { uD0: { value: lend(A, this.tD) }, uCut: { value: lend(A, k.main.cut) }, uIdx: { value: lend(A, this.tI) }, uPaint: { value: lend(A, k.main.paint) }, uSkin: { value: lend(A, k.main.skin) }, uLo: { value: this.lo }, uBox: { value: this.box }, uAtl: { value: V(...k.main.grid).multiplyScalar(C) }, uVox: { value: this.vox }, uN: { value: 100 }, uT: { value: .55 }, uVoxD: { value: d.vox }, uMix: { value: new THREE.Vector2() } };
     this.root = new THREE.Group(); const m = this.mesh = new THREE.Mesh(new THREE.BoxGeometry(this.box.x, this.box.y, this.box.z), solidMaterial(A, u)); m.scale.setScalar(.001); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = solidShadow(A, u); m.userData.solid = this; this.root.add(m); this.spin = 0; this.turn = 0; this.bob = 0; this.rest = 0; A.renderer.resetState();
   }
   // new paint: how many coats and how thick
-  coats(N, T) { T *= .42; /* thinner than on the wall, or the marble would be out of reach */ this.N = N; this.T = T; this.u.uN.value = N; this.u.uT.value = T; }
+  coats(N, T) { T *= .42; /* thinner than on the wall, or the marble would be out of reach */ this.N = N; this.T = T; const keep = Math.min(N, this.A.mine?.length || 0), n = N - keep; (this.u.uMix ||= { value: new THREE.Vector2() }).value.set(n ? Math.round(n * (this.part || 0)) % n : 0, keep); this.u.uN.value = N; this.u.uT.value = T; }
 
   // ── where things are ──
   field(a, p) { const [nx, ny, nz] = this.c, v = this.d.cvox, x = clamp((p.x + nx * v / 2) / v - .5, 0, nx - 1.001), y = clamp((p.y + ny * v / 2) / v - .5, 0, ny - 1.001), z = clamp((p.z + nz * v / 2) / v - .5, 0, nz - 1.001), i = x | 0, j = y | 0, k = z | 0, f = x - i, g = y - j, h = z - k, o = (k * ny + j) * nx + i, sy = nx, sz = nx * ny;
@@ -82,6 +82,7 @@ export class Solid {
   snap(p, n, k = 4) { const q = p.clone(); for (let i = 0; i < k; i++) { const f = this.dist(q, true); if (Math.abs(f) < .05) break; q.addScaledVector(n || this.normal(q, 4), -clamp(f, -14, 14) * (n ? .8 : .95)); } return q; }
   // the flat map round the tool: 2D points of the tools (mm) laid on the surface at p
   chart(p, xy, cam) { this.p.copy(p); this.o = [...xy]; this.n.copy(this.normal(p, 11)); const M = new THREE.Matrix3().setFromMatrix4(this.mesh.matrixWorld.clone().invert()), back = V(0, 0, 1).transformDirection(cam.matrixWorld).applyMatrix3(M).normalize(), up = V(0, 1, 0).transformDirection(cam.matrixWorld).applyMatrix3(M).normalize(); if (back.dot(this.n) < -.9) back.addScaledVector(up, .5).normalize(); up.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(back, this.n)); this.y.copy(up).addScaledVector(this.n, -up.dot(this.n)).normalize(); this.x.crossVectors(this.y, this.n); }
+  coat(k) { const { x, y } = this.u.uMix.value, n = this.N - y; return k < n ? (k + x) % n : k; } // which coat of the wall's list this is
   frame(f) { if (!f) return { p: this.p.clone(), n: this.n.clone(), x: this.x.clone(), y: this.y.clone(), o: [...this.o] }; for (const k of ['p', 'n', 'x', 'y']) this[k].copy(f[k]); this.o = [...f.o]; }
   lay(q, z = 0) { return this.p.clone().addScaledVector(this.x, q[0] - this.o[0]).addScaledVector(this.y, q[1] - this.o[1]).addScaledVector(this.n, z); }
   world(p) { return p.clone().applyMatrix4(this.mesh.matrixWorld); }

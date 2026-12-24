@@ -36,8 +36,9 @@ float fb3(vec3 p){ return .5*vn3(p)+.25*vn3(p*2.03+7.1)+.125*vn3(p*4.1+3.7)+.062
 vec3 marble(vec3 p,float fp,out float crystal){ vec3 q=p*.0052; vec3 w=vec3(fb3(q*1.3+4.),fb3(q*1.3+19.),fb3(q*1.3+37.)); vec3 r=q+(w-.47)*2.3; float v1=1.-abs(2.*fb3(r*1.15+vec3(0.,r.x*.6,0.))/.94-1.),v2=1.-abs(2.*fb3(r*2.7+11.)/.94-1.);
   float cloud=fb3(q*1.7+r*.5+51.); vec3 c=mix(vec3(.80,.785,.755),vec3(.69,.695,.70),smoothstep(.38,.62,cloud)); c=mix(c,vec3(.36,.37,.385),.72*pow(smoothstep(.86,1.,v1),2.)); c=mix(c,vec3(.46,.455,.45),.45*pow(smoothstep(.90,1.,v2),2.)); c=mix(c,vec3(.70,.60,.45),.25*smoothstep(.6,.75,fb3(r*.8+77.)));
   crystal=vn3(p*1.35)*smoothstep(1.2,.2,fp); return c*(.95+.09*crystal); }
+uniform vec2 uMix; int row(float L){ float n=uN-uMix.y; return int(L<n?mod(L+uMix.x,n):L); } // each sculpture has the coats in its own order, your photos stay on top
 vec3 coat(float s,vec3 p,vec3 w,vec2 f,out float gloss){
-  float L=clamp(floor(s),0.,uN-1.),k=s-L; ivec2 i=ivec2(int(L),0); vec4 t=texelFetch(uTable,i,0); gloss=mix(.34,.82,t.g); float und=smoothstep(.25,.15,k); return lin(mix(wrap(floor(t.r*255.+.5),p,w,f),texelFetch(uTable,i+ivec2(0,1),0).rgb,und)); }
+  float L=clamp(floor(s),0.,uN-1.),k=s-L; ivec2 i=ivec2(row(L),0); vec4 t=texelFetch(uTable,i,0); gloss=mix(.34,.82,t.g); float und=smoothstep(.25,.15,k); return lin(mix(wrap(floor(t.r*255.+.5),p,w,f),texelFetch(uTable,i+ivec2(0,1),0).rgb,und)); }
 vec3 slope(vec3 p,float e){ vec2 k=vec2(1.,-1.); return k.xyy*solid(p+k.xyy*e)+k.yyx*solid(p+k.yyx*e)+k.yxy*solid(p+k.yxy*e)+k.xxx*solid(p+k.xxx*e); }
 `;
 
@@ -64,7 +65,7 @@ const MAIN = /* glsl */`
   col=mix(col,vec3(.21,.165,.15),.72*smoothstep(4.,20.,s1-s0)*(1.-st));
   // a surface of its own: rolled and sprayed paint, brush lines, chipped stone
   vec3 b=vec3(0.); float sand=sk.b;
-  if(st<.99){ vec3 k=vec3(1.3*PIC.x/uPhotoPx.x); float slot=floor(texelFetch(uTable,ivec2(int(clamp(uN-.03-dep(p,dd)/uT,0.,uN-1.)),0),0).r*255.+.5); vec3 lu=vec3(.3,.59,.11); float c0=dot(wrap(slot,p,w,f),lu); b+=(u1*(dot(wrap(slot,p+u1*k,w,f),lu)-c0)+u2*(dot(wrap(slot,p+u2*k,w,f),lu)-c0))*.5*(1.-sand*.8); }
+  if(st<.99){ vec3 k=vec3(1.3*PIC.x/uPhotoPx.x); float slot=floor(texelFetch(uTable,ivec2(row(floor(clamp(uN-.03-dep(p,dd)/uT,0.,uN-1.))),0),0).r*255.+.5); vec3 lu=vec3(.3,.59,.11); float c0=dot(wrap(slot,p,w,f),lu); b+=(u1*(dot(wrap(slot,p+u1*k,w,f),lu)-c0)+u2*(dot(wrap(slot,p+u2*k,w,f),lu)-c0))*.5*(1.-sand*.8); }
   float g0=vn3(p*.9)+.5*vn3(p*2.1); vec3 gg=vec3(vn3((p+vec3(.4,0,0))*.9)+.5*vn3((p+vec3(.4,0,0))*2.1),vn3((p+vec3(0,.4,0))*.9)+.5*vn3((p+vec3(0,.4,0))*2.1),vn3((p+vec3(0,0,.4))*.9)+.5*vn3((p+vec3(0,0,.4))*2.1))-g0;
   b+=gg*near*mix(mix(.11,.32,raw),.62,st)*(1.-.8*sand); b-=n*dot(b,n); n=normalize(n-b);
   // shade from the shape itself, near and wide
