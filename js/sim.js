@@ -189,7 +189,7 @@ uniform float uAge;
 layout(location=0) out vec4 oState; layout(location=1) out vec4 oMarks; layout(location=2) out vec4 oCoat;
 void main(){ vec2 p=(gl_FragCoord.xy+vec2(uOrigin))*uMM; float s=uN-.06;
   // the crust of paint ends in a broken edge: whole plates have let go, down to the bare wall
-  vec2 q=min(p,uSize-p); float cor=length(max(vec2(60.)-q,0.)); float d=min(min(q.x,q.y),60.-cor);
+  vec2 q=min(p,uSize-p); float cor=length(max(vec2(60.)-q,0.)); float d=cor>0.?60.-cor:1e3;
   vec2 w=p+(vnoise2(p*.05)-.5)*16.+(vnoise2(p*.24)-.5)*4.+(vnoise2(p*1.1)-.5)*.8;
   float e=d-9.-26.*vnoise(w*.021+3.)-9.*vnoise(w*.09);
   float run=5.+20.*vnoise(w*.013+40.); float k=e/run;
@@ -202,7 +202,7 @@ export class Sim {
     this.gl = gl; this.w = w; this.h = h; this.size = [widthMM, heightMM]; this.mm = widthMM / w;
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot draw to float textures, which the wall needs.');
     this.floatLinear = !!gl.getExtension('OES_texture_float_linear');
-    this.lw = 512; this.lh = Math.round(512 * h / w);
+    this.lw = Math.round(512 * Math.max(1, widthMM / 1920)); this.lh = Math.round(512 * h / w);
     this.N = 100; this.T = .22;
     const L = this.floatLinear ? gl.LINEAR : gl.NEAREST;
     const tex = (fmt, W, H, filt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, W, H);
@@ -283,6 +283,7 @@ export class Sim {
 
   // o: { mode, a:[mm], b:[mm], reach:mm, ...uniforms }
   op(o) {
+    if (o.mode === MODE.GROOVE && o.rad < this.mm * .8) o.rad = this.mm * .8; // thinner than the grid would vanish
     const gl = this.gl, bx = this.box(o.a, o.b, o.reach ?? o.rad * 1.2); if (bx[2] <= 0 || bx[3] <= 0) return;
     let dx = o.b[0] - o.a[0], dy = o.b[1] - o.a[1]; const l = Math.hypot(dx, dy); const dir = o.dir || (l > 1e-4 ? [dx / l, dy / l] : [1, 0]);
     this.begin(); this.saveUndo(bx);
@@ -293,7 +294,7 @@ export class Sim {
       for (let i = 0; i < 3; i++) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.src[i]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dst[i]); gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     }
     this.dirty = union(this.dirty, bx); this.passBox = union(this.passBox, bx); this.touched = true;
-    if (o.mode === MODE.JET || o.mode === MODE.ACID) this.wetUntil = performance.now() + 40000;
+    if (o.mode === MODE.JET || o.mode === MODE.ACID) { this.wetUntil = performance.now() + 40000; this.wet = union(this.wet, bx); }
   }
 
   // drop out a closed shape (list of mm points), so many coats deep
@@ -318,8 +319,8 @@ export class Sim {
     const gl = this.gl; let used = this.touched; this.touched = false;
     if (this.wetUntil && performance.now() > (this.nextDry || 0)) {
       this.nextDry = performance.now() + 700; used = true; const u = this.noUndo; this.noUndo = true;
-      const d = this.dirty, pb = this.passBox; this.op({ mode: MODE.WIPE, a: [0, 0], b: this.size, rad: 1, reach: 0, depth: .018 }); this.dirty = d; this.passBox = pb; this.noUndo = u; this.touched = false;
-      if (performance.now() > this.wetUntil) this.wetUntil = 0;
+      const d = this.dirty, pb = this.passBox; const W = this.wet || [0, 0, this.w, this.h], m = this.mm; this.op({ mode: MODE.WIPE, a: [W[0] * m, W[1] * m], b: [(W[0] + W[2]) * m, (W[1] + W[3]) * m], rad: 1, reach: 0, depth: .018 }); this.dirty = d; this.passBox = pb; this.noUndo = u; this.touched = false;
+      if (performance.now() > this.wetUntil) { this.wetUntil = 0; this.wet = null; }
     }
     if (this.dirty) { this.begin(); this.updateLow(this.dirty); this.dirty = null; used = true; }
     if (peekAt) used = this.peek(peekAt) || used;

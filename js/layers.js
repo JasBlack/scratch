@@ -60,12 +60,12 @@ export class Layers {
 // Bright, saturated areas went on thicker and dark outlines thinner (or the other way round, coat by coat), plus slow
 // roller-like unevenness. Summed over a hundred coats this gives the winding contour bands you see when real
 // layered paint is sanded flat.
-export function buildField(layers, order, T, rough = 1) {
+export function buildField(layers, order, T, rough = 1, wide = 1) { // wide = how many small panels fit across the wall
   const N = order.length, n = FW * FH, acc = new Float32Array(n), out = new Uint16Array(n * (N + 1)), v = new Float32Array(n), tmp = new Float32Array(n);
   const half = halfTable(), hash = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
   for (let k = 0; k <= N; k++) {
     const o = k * n; for (let i = 0; i < n; i++) out[o + i] = half(acc[i]); if (k === N) break;
-    const th = layers.thumbs[order[k]], a = hash(k + 1), sg = hash(k + 77) > .5 ? 1 : -1, ws = hash(k + 31), ph = hash(k + 5) * 100, f1 = 2 + 4 * hash(k + 9);
+    const th = layers.thumbs[order[k]], a = hash(k + 1), sg = hash(k + 77) > .5 ? 1 : -1, ws = hash(k + 31), ph = hash(k + 5) * 100, f1 = (2 + 4 * hash(k + 9)) * wide;
     let sum = 0;
     for (let y = 0, i = 0; y < FH; y++) {
       const ty = Math.min(TH - 1.001, y * TH / FH), y0 = ty | 0, fy = ty - y0;
@@ -77,7 +77,7 @@ export function buildField(layers, order, T, rough = 1) {
           const R = th[p] * w0 + th[p + 4] * w1 + th[q] * w2 + th[q + 4] * w3, G = th[p + 1] * w0 + th[p + 5] * w1 + th[q + 1] * w2 + th[q + 5] * w3, B = th[p + 2] * w0 + th[p + 6] * w1 + th[q + 2] * w2 + th[q + 6] * w3;
           const mx = Math.max(R, G, B), mn = Math.min(R, G, B); L = (R * .3 + G * .59 + B * .11) / 255; S = (mx - mn) / (mx + 1);
         }
-        const roll = Math.sin(x / FW * f1 * 6.28 + ph + Math.sin(y / FH * 5 + ph) * 1.4) * Math.cos(y / FH * f1 * 4.1 + ph * 1.7);
+        const roll = Math.sin(x / FW * f1 * 6.28 + ph + Math.sin(y / FH * 5 * wide + ph) * 1.4) * Math.cos(y / FH * f1 * 4.1 + ph * 1.7);
         const t = sg * ((L * (1 - ws) + S * ws) - .5) * (1.1 + a) + roll * .22; v[i] = t; sum += t;
       }
     }

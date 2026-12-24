@@ -1,7 +1,7 @@
 // Everything that comes off the wall: flakes that carry the piece of photo they were painted with, curled
 // shavings, dust, smoke, water and sparks.
 import * as THREE from 'three';
-import { rnd, clamp, GROUND } from './space.js';
+import { rnd, clamp, GROUND, MM_W } from './space.js';
 
 const MAX = 1400, PUFF = 420, SPARK = 260;
 
@@ -54,7 +54,7 @@ export class Debris {
   chip(pos, vel, size, uv, slot, back, kind = 0) {
     const K = this.kinds[kind], i = K.next; K.next = (K.next + 1) % K.n; K.live = Math.max(K.live, i + 1); K.m.count = K.live;
     K.p.set([pos.x, pos.y, pos.z], i * 3); K.v.set(vel, i * 3); K.w.set([rnd(-14, 14), rnd(-14, 14), rnd(-9, 9)], i * 3); K.s[i] = size; K.rest[i] = 0;
-    K.q[i].setFromEuler(new THREE.Euler(rnd(-.4, .4), rnd(-.4, .4), rnd(6.28))); K.o.setXYZW(i, uv[0], uv[1], size / 1.92, slot); K.c.setXYZ(i, ...back); K.o.needsUpdate = K.c.needsUpdate = true;
+    K.q[i].setFromEuler(new THREE.Euler(rnd(-.4, .4), rnd(-.4, .4), rnd(6.28))); K.o.setXYZW(i, uv[0], uv[1], size / (MM_W / 1000), slot); K.c.setXYZ(i, ...back); K.o.needsUpdate = K.c.needsUpdate = true;
   }
   puff(pos, vel, { s0 = .02, s1 = .12, life = 1.2, a = .3, c = [.8, .78, .74], g = 0 } = {}) { const p = this.puffs[this.pn], i = this.pn; this.pn = (this.pn + 1) % PUFF; Object.assign(p, { t: 0, life, v: vel, s0, s1, a, c, g }); this.pp.set([pos.x, pos.y, pos.z], i * 3); }
   spark(pos, vel, life = .5) { const s = this.sparks[this.sn]; this.sn = (this.sn + 1) % SPARK; s.t = 0; s.life = life * rnd(.5, 1.2); s.p = [pos.x, pos.y, pos.z]; s.v = vel; }

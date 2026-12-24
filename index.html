@@ -45,7 +45,7 @@
   <section class="panel" id="pTools"><div class="panel-title"><b>tools</b><span id="toolName"></span></div>
     <div id="tools" role="group" aria-label="Tools"></div>
     <div id="colours" hidden></div>
-    <label class="control"><span class="control-top"><span>size</span><output id="sizeVal"></output></span><input type="range" id="size" min="0" max="1" step="0.001"></label>
+    <label class="control"><span class="control-top"><span id="sizeName">size</span><output id="sizeVal"></output></span><input type="range" id="size" min="0" max="1" step="0.001"></label>
     <label class="control"><span class="control-top"><span id="powName">force</span><output id="powVal"></output></span><input type="range" id="pow" min="0" max="1" step="0.001"></label>
   </section>
   <section class="panel" id="pPaint"><div class="panel-title"><b>paint</b><span>your photos stay on this computer</span></div>
@@ -54,9 +54,13 @@
     <div class="row"><button type="button" class="key" id="onlyMine" aria-pressed="false" hidden>only mine</button><button type="button" class="key" id="shuffle">shuffle</button></div>
     <label class="control"><span class="control-top"><span>paint thickness</span><output id="thickVal"></output></span><input type="range" id="thick" min="0.2" max="1.2" step="0.05"></label>
   </section>
+  <section class="panel" id="pPlace"><div class="panel-title"><b>place</b><span>everything in it can be damaged</span></div>
+    <div class="seg two" id="where" role="group" aria-label="Place"></div>
+    <div class="opt"><span>wall</span><div class="seg" id="wallSize"><button type="button" data-s="small">1.9 m</button><button type="button" data-s="full">3.8 m</button><button type="button" data-s="mural">5.8 m</button></div></div>
+  </section>
   <section class="panel shut" id="pLight"><button type="button" class="panel-title"><b>light</b><span>▸</span></button>
-    <div class="body"><label class="control"><span class="control-top"><span>sun from</span><output id="azVal"></output></span><input type="range" id="az" min="-180" max="180" step="1"></label>
-    <label class="control"><span class="control-top"><span>sun height off the wall</span><output id="elVal"></output></span><input type="range" id="el" min="8" max="80" step="1"></label></div>
+    <div class="body"><label class="control"><span class="control-top"><span id="azName">sun from</span><output id="azVal"></output></span><input type="range" id="az" min="-180" max="180" step="1"></label>
+    <label class="control"><span class="control-top"><span id="elName">sun height off the wall</span><output id="elVal"></output></span><input type="range" id="el" min="8" max="80" step="1"></label></div>
   </section>
   <section class="panel shut" id="pMore"><button type="button" class="panel-title"><b>more</b><span>▸</span></button>
     <div class="body"><div class="opt"><span>hand</span><div class="seg" id="skin"></div></div>
@@ -70,7 +74,8 @@
     <div class="lcd"><span id="lcd">coat 1 of 100</span><span id="lcd2"></span></div>
   </section>
 </aside>
-<div id="place" class="seg" hidden><button type="button" data-p="wall" aria-pressed="true">wall</button><button type="button" data-p="van" aria-pressed="false">van</button></div>
+<div id="place" class="seg" hidden aria-label="Look at"></div>
+<div id="shade"></div>
 <div id="hint"></div>
 <dialog id="dlg"><div class="panel-title"><b>credits</b></div><div id="credText"></div><button type="button" class="key" id="dlgClose">close</button></dialog>
 <div id="drop">drop to paint these on top</div>

@@ -241,5 +241,456 @@
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
   "source": "https://github.com/mrdoob/three.js/blob/dev/examples/textures/equirectangular/pedestrian_overpass_1k.hdr",
   "changes": "None, renamed."
+ },
+ {
+  "file": "models/car.glb",
+  "title": "Rusted alfa romeo old car",
+  "author": "mimekiru",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/83bcb308c4434646946b7ed08c154f3c",
+  "changes": "Rescaled, reoriented, optimised. Pink panels recoloured, paint and rust texture sharpened with generated detail, licence plates wiped, materials split.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/trolley.glb",
+  "title": "Supermarket trolley broken",
+  "author": "kreems",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/7f460877380349f8886280a596253034",
+  "changes": "Rescaled, reoriented, optimised.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/barrel.glb",
+  "title": "Oil Drums",
+  "author": "Oliver Triplett",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/f98003d19cd247f8aa4daad50c28512a",
+  "changes": "Rescaled, reoriented, optimised. Red drum only.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/barrel_b.glb",
+  "title": "Oil Drums",
+  "author": "Oliver Triplett",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/f98003d19cd247f8aa4daad50c28512a",
+  "changes": "Rescaled, reoriented, optimised. Blue drum only.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/barrel_c.glb",
+  "title": "Oil Drums",
+  "author": "Oliver Triplett",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/f98003d19cd247f8aa4daad50c28512a",
+  "changes": "Rescaled, reoriented, optimised. Damaged drum only.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/jersey.glb",
+  "title": "Jersey Barrier",
+  "author": "emran.bayati",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/b52246c9611a42a99a03b425535a0237",
+  "changes": "Rescaled, reoriented, optimised. Lettering and two slogans removed from the texture.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/tyres.glb",
+  "title": "Dirty Old Tires",
+  "author": "chrisg4919",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/3ac31ac8a2cf4b7187b4d1b95d2aeea0",
+  "changes": "Rescaled, reoriented, optimised.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/pallet.glb",
+  "title": "EUR Pallet  .::RAWscan::.",
+  "author": "Andrea Spognetta (Spogna)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/f318b6e1cceb4473a1c35dc9196fd1a4",
+  "changes": "Rescaled, reoriented, optimised. Mesh simplified, normals and roughness adjusted.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/signalbox.glb",
+  "title": "Traffic Signal Box with Graffiti",
+  "author": "craggle",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/318c2047732347438bfd29a1430f062e",
+  "changes": "Rescaled, reoriented, optimised. Ground removed, mesh simplified.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/container.glb",
+  "title": "Shipping container",
+  "author": "Daria.Hant",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/ceb0fe10136b48ffb2e24818571184e4",
+  "changes": "Rescaled, reoriented, optimised. Company logo, lettering and stickers removed, paint texture sharpened with generated detail.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/track.glb",
+  "title": "Rail track straight",
+  "author": "Unreal Nick",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/99596461f679492bafe0ddc4a22fa1d0",
+  "changes": "Rescaled, reoriented, optimised. Gauge and sleeper spacing changed to realistic sizes.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/bogie.glb",
+  "title": "Bogie | Type Y25",
+  "author": "Víctor Hernández",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/59b720c2616748729910d341d916d6ad",
+  "changes": "Rescaled, reoriented, optimised. Mesh simplified, new rust and grime textures made for this project.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/ebox.glb",
+  "title": "Old blue electrical cabinet",
+  "author": "3dhdscan",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/d46594f84bdd4656a21908fc5028f17b",
+  "changes": "Rescaled, reoriented, optimised. Mesh simplified.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/armchair.glb",
+  "title": "Moldy Green Leather Armchair",
+  "author": "Kathrin&Christian",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/dd4f1b3af1f044b2965c478859b1c072",
+  "changes": "Rescaled, reoriented, optimised. Mesh simplified.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/tv.glb",
+  "title": "Old TV",
+  "author": "visualdiscette",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/3fb1a4b9d14c44abaac69fec119bf251",
+  "changes": "Rescaled, reoriented, optimised. Brand badge removed.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/fridge.glb",
+  "title": "An old refrigerator and a wooden crate",
+  "author": "Eugen S.",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/9664f9f194ae4256a64ab168f74f8b9b",
+  "changes": "Rescaled, reoriented, optimised. Fridge only.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/crate.glb",
+  "title": "An old refrigerator and a wooden crate",
+  "author": "Eugen S.",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/9664f9f194ae4256a64ab168f74f8b9b",
+  "changes": "Rescaled, reoriented, optimised. Crate only.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/radiator.glb",
+  "title": "Rusty Radiator",
+  "author": "loxfear",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/37aedf976c6c4264a122f30562ca2aac",
+  "changes": "Rescaled, reoriented, optimised.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/chair.glb",
+  "title": "Simple Soviet Wooden Chair",
+  "author": "Artem P",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/30861044fa0d4d0b858cdc9eaa843af4",
+  "changes": "Rescaled, reoriented, optimised.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "models/door_old.glb",
+  "title": "Old Door #1",
+  "author": "vincurek.f",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/78944a8c505c42e1a8b03a1f2ea401ef",
+  "changes": "Rescaled, reoriented, optimised. Wall cropped off, mesh simplified.",
+  "verification": "Licence read from the Objaverse metadata, which says \"by\". Version 4.0 is assumed."
+ },
+ {
+  "file": "tex/concrete2k_albedo.webp",
+  "title": "Concrete Wall 005",
+  "author": "Dario Barresi, Dimitrios Savva (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/concrete_wall_005",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/concrete2k_normal.webp",
+  "title": "Concrete Wall 005",
+  "author": "Dario Barresi, Dimitrios Savva (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/concrete_wall_005",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/groundwet_albedo.webp",
+  "title": "Asphalt 03",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/asphalt_03",
+  "changes": "Tiled 2 x 2 into one 2048 px map, puddles, damp, silt and oil stains generated for this project.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/groundwet_normal.webp",
+  "title": "Asphalt 03",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/asphalt_03",
+  "changes": "Tiled 2 x 2 into one 2048 px map, puddles, damp, silt and oil stains generated for this project.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/groundwet_orm.webp",
+  "title": "Asphalt 03",
+  "author": "Dario Barresi, Charlotte Baglioni (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/asphalt_03",
+  "changes": "Tiled 2 x 2 into one 2048 px map, puddles, damp, silt and oil stains generated for this project.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/steel_albedo.webp",
+  "title": "Rusty Metal Sheet",
+  "author": "Amal Kumar (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/rusty_metal_sheet",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/steel_normal.webp",
+  "title": "Rusty Metal Sheet",
+  "author": "Amal Kumar (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/rusty_metal_sheet",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/ballast_albedo.webp",
+  "title": "Gray Rocks",
+  "author": "Dimitrios Savva (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/gray_rocks",
+  "changes": "Resized to 1536 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/ballast_normal.webp",
+  "title": "Gray Rocks",
+  "author": "Dimitrios Savva (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/gray_rocks",
+  "changes": "Resized to 1536 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/floorwood_albedo.webp",
+  "title": "Wood Planks Dirt",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/wood_planks_dirt",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/floorwood_normal.webp",
+  "title": "Wood Planks Dirt",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/wood_planks_dirt",
+  "changes": "Resized to 2048 px, colour desaturated.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/floorwood_orm.webp",
+  "title": "Wood Planks Dirt",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/wood_planks_dirt",
+  "changes": "Resized to 2048 px, colour desaturated. Occlusion computed from the height map.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/plaster_albedo.webp",
+  "title": "White Rough Plaster",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/white_rough_plaster",
+  "changes": "Resized to 2048 px, normal green channel flipped.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "tex/plaster_normal.webp",
+  "title": "White Rough Plaster",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/white_rough_plaster",
+  "changes": "Resized to 2048 px, normal green channel flipped.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "env/underpass.hdr",
+  "title": "concrete underpass",
+  "author": "CGEES",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://cgees.com/hdris/viewer?slug=concrete-underpass",
+  "changes": "Converted from EXR to HDR, renamed.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "env/yard.hdr",
+  "title": "bloem train track clear",
+  "author": "Jenelle van Heerden, Greg Zaal (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/bloem_train_track_clear",
+  "changes": "Converted from EXR to HDR, renamed.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "env/room.hdr",
+  "title": "abandoned games room 01",
+  "author": "Octavian Tudose (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/abandoned_games_room_01",
+  "changes": "Converted from EXR to HDR, renamed.",
+  "verification": "Licence read from the dataset metadata."
+ },
+ {
+  "file": "models/can_crushed.glb",
+  "title": "Beer Can",
+  "author": "therendercode",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/1a5e3960db804fb881ff879194eb348c",
+  "changes": "Rescaled, reoriented, optimised, crushed."
+ },
+ {
+  "file": "models/can_crushed_b.glb",
+  "title": "Beer can",
+  "author": "Arte Hexe",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://sketchfab.com/3d-models/b3257907af8248ab99cd27ff8c6a86d1",
+  "changes": "Rescaled, reoriented, optimised, crushed."
+ },
+ {
+  "file": "tex/brick_normal.webp",
+  "title": "brick wall 005",
+  "author": "Dario Barresi, Dimitrios Savva (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/brick_wall_005",
+  "changes": "Resized to 2048 px. "
+ },
+ {
+  "file": "tex/asphalt_cracked_normal.webp",
+  "title": "Asphalt021",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.ambientcg.com/view?id=Asphalt021",
+  "changes": "Resized to 1024 px. "
+ },
+ {
+  "file": "tex/pavement_normal.webp",
+  "title": "large square pattern 01",
+  "author": "Rob Tuytel (Poly Haven)",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://polyhaven.com/a/large_square_pattern_01",
+  "changes": "Resized to 1024 px. Colour desaturated."
+ },
+ {
+  "file": "models/drainpipe.glb",
+  "title": "drainpipe",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": ""
+ },
+ {
+  "file": "models/sander.glb",
+  "title": "sander",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": ""
+ },
+ {
+  "file": "models/wirebrush.glb",
+  "title": "wirebrush",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": ""
+ },
+ {
+  "file": "models/painttin_open.glb",
+  "title": "painttin open",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": ""
  }
 ]

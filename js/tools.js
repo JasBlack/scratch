@@ -25,62 +25,62 @@ function blow(c, p, R, pow, flake) {
 }
 
 export const TOOLS = [
-  { id: 'peel', name: 'peel', hint: 'get a nail under the paint, then pull', size: 46, sizes: [16, 130], pow: 3, pows: [1, 14], powName: 'coats', pose: 'pinch',
+  { id: 'peel', name: 'peel', hint: 'get a nail under the paint, then pull', size: 38, sizes: [10, 90], what: 'strip', pow: 3, pows: [1, 14], powName: 'coats', pose: 'pinch',
     down(c) { c.peelStart(); }, move(c) { c.peelPull(); }, up(c) { c.peelEnd(); } },
-  { id: 'scraper', name: 'scraper', hint: 'push the blade along, go back over a spot to dig deeper', size: 62, sizes: [18, 150], pow: 2.6, pows: [1, 9], pose: 'power', model: 'scraper', shake: .3,
+  { id: 'scraper', name: 'scraper', hint: 'push the blade along, go back over a spot to dig deeper', size: 50, sizes: [15, 112], what: 'blade', pow: 2.6, pows: [1, 9], pose: 'power', model: 'scraper', shake: .3,
     move(c) { passes(c); every(c, 'n', 9, p => { const q = [p[0] - c.dir[0] * 9, p[1] - c.dir[1] * 9]; c.sim.op({ mode: C, shape: 1, a: q, b: p, dir: c.dir, rad: c.size, len: 11, pow: c.pow * c.press, flake: 20 + c.size * .28, seed: c.st.seed, reach: c.size * 1.6 + 20 }); });
       every(c, 'd', 7, p => c.flakes(p, 1.4, c.size, [c.dir[0] * .5, c.dir[1] * .5 + .15], .5, .012, .034)); every(c, 'cu', 60, p => c.curl(p));
       c.loop('scrape_metal', c.spd * .9, .85 + c.spd * .35); } },
-  { id: 'key', name: 'key', hint: 'scratch your name into it', size: 2.6, sizes: [1, 9], pow: 3.4, pows: [1, 12], pose: 'key', model: 'key', shake: .5,
+  { id: 'key', name: 'key', hint: 'scratch your name into it', size: 1.4, sizes: [0.8, 2.6], what: 'point', pow: 3.4, pows: [1, 12], pose: 'key', model: 'key', shake: .5,
     move(c) { passes(c, 300); c.sim.op({ mode: G, a: c.a, b: c.b, dir: c.dir, rad: c.size, depth: c.T * c.pow * c.press, seed: c.st.seed, reach: c.size * 2.2 + 3 });
-      every(c, 'n', 13, p => { if (rnd() < .62) c.sim.op({ mode: C, a: p, b: p, rad: c.size * rnd(2.4, 6), pow: rnd(1.2, 2.8) * c.press, flake: 7 + c.size, seed: rnd(900), reach: c.size * 9 }); });
+      every(c, 'n', 13, p => { if (rnd() < .62) c.sim.op({ mode: C, a: p, b: p, rad: rnd(5, 13), pow: rnd(1.2, 2.8) * c.press, flake: 9, seed: rnd(900), reach: 22 }); });
       every(c, 'd', 10, p => c.flakes(p, 1, 3, [0, 0], .3, .003, .011)); every(c, 'du', 16, p => c.dust(p, 1, .018, .16)); c.loop('scratch_key', c.spd * 1.1, .9 + c.spd * .5); } },
-  { id: 'coin', name: 'coin', hint: 'wide, shallow, like a scratch card', size: 9, sizes: [4, 26], pow: 2.6, pows: [1, 8], pose: 'key', model: 'coin', shake: .3,
+  { id: 'coin', name: 'coin', hint: 'wide, shallow, like a scratch card', size: 6, sizes: [3, 9], what: 'edge', pow: 2.6, pows: [1, 8], pose: 'key', model: 'coin', shake: .3,
     move(c) { passes(c, 260); c.sim.op({ mode: G, a: c.a, b: c.b, dir: c.dir, rad: c.size, soft: 1, depth: c.T * c.pow * c.press, seed: c.st.seed, reach: c.size * 2 + 3 });
-      every(c, 'n', 26, p => c.sim.op({ mode: C, a: p, b: p, rad: c.size * rnd(1.2, 2), pow: 1.5, flake: 9, seed: rnd(900), reach: c.size * 3.4 }));
+      every(c, 'n', 26, p => c.sim.op({ mode: C, a: p, b: p, rad: rnd(8, 15), pow: 1.5, flake: 9, seed: rnd(900), reach: 26 }));
       every(c, 'd', 14, p => c.flakes(p, 1, 6, [0, 0], .3, .003, .009)); every(c, 'du', 12, p => c.dust(p, 1, .02, .14)); c.loop('scratch_key', c.spd * .8, .62 + c.spd * .3); } },
-  { id: 'knife', name: 'knife', hint: 'thin deep cuts, cross them and the pieces drop', size: 1.1, sizes: [.6, 4], pow: 7, pows: [2, 24], pose: 'power', model: 'knife',
+  { id: 'knife', name: 'knife', hint: 'thin deep cuts, cross them and the pieces drop', size: 0.8, sizes: [0.5, 1.6], what: 'cut', pow: 7, pows: [2, 24], pose: 'power', model: 'knife',
     move(c) { passes(c, 900); c.sim.op({ mode: G, a: c.a, b: c.b, dir: c.dir, rad: c.size, depth: c.T * c.pow * c.press, seed: c.st.seed, reach: c.size * 2 + 3 }); c.cut(); every(c, 'd', 34, p => c.flakes(p, 1, 2, [0, 0], .2, .003, .007)); c.loop('scratch_key', c.spd * .5, 1.35 + c.spd * .4); } },
-  { id: 'claws', name: 'claws', hint: 'all four nails at once', size: 34, sizes: [16, 80], pow: 3, pows: [1, 9], pose: 'claw', shake: .4,
-    move(c) { passes(c, 340); const n = [-c.dir[1], c.dir[0]]; for (let i = 0; i < 4; i++) { const o = (i - 1.5) / 1.5 * c.size, lag = Math.abs(i - 1.2) * 5, k = [n[0] * o - c.dir[0] * lag, n[1] * o - c.dir[1] * lag]; const a = [c.a[0] + k[0], c.a[1] + k[1]], b = [c.b[0] + k[0], c.b[1] + k[1]];
-        c.sim.op({ mode: G, a, b, dir: c.dir, rad: 3 + c.size * .05, soft: 1, depth: c.T * c.pow * c.press * (1 - Math.abs(i - 1.3) * .16), seed: c.st.seed + i, reach: 12 + c.size * .1 });
-        every(c, 'n' + i, 24, p => { const q = [p[0] + k[0], p[1] + k[1]]; c.sim.op({ mode: C, a: q, b: q, rad: rnd(9, 20), pow: rnd(1.4, 3), flake: 12, seed: rnd(900), reach: 32 }); c.flakes(q, 1, 4, [c.dir[0] * .3, c.dir[1] * .3], .3, .005, .015); }); }
+  { id: 'claws', name: 'claws', hint: 'all four nails at once, size opens the fingers', size: 34, sizes: [28, 52], what: 'spread', pow: 3, pows: [1, 9], pose: 'claw', shake: .4,
+    move(c) { passes(c, 340); for (let i = 0; i < 4; i++) { const k = c.nails[i], a = [c.a[0] + k[0], c.a[1] + k[1]], b = [c.b[0] + k[0], c.b[1] + k[1]];
+        c.sim.op({ mode: G, a, b, dir: c.dir, rad: 3.4 - Math.abs(i - 1.3) * .5, soft: 1, depth: c.T * c.pow * c.press * (1 - Math.abs(i - 1.3) * .16), seed: c.st.seed + i, reach: 12 });
+        every(c, 'n' + i, 24, p => { const q = [p[0] + k[0], p[1] + k[1]]; c.sim.op({ mode: C, a: q, b: q, rad: rnd(6, 14), pow: rnd(1.4, 3), flake: 11, seed: rnd(900), reach: 24 }); c.flakes(q, 1, 4, [c.dir[0] * .3, c.dir[1] * .3], .3, .005, .015); }); }
       c.loop('scratch_key', c.spd * 1.1, .74 + c.spd * .25); } },
-  { id: 'chisel', name: 'chisel', hint: 'hold and drag, it taps its way along', size: 26, sizes: [10, 70], pow: 6, pows: [2, 22], pose: 'power', model: 'chisel', shake: 1.2, tap: 1,
-    move(c) { timer(c, 't', .15, () => { const p = c.b, d = c.st.d2 = c.len > .2 ? c.dir : c.st.d2 || c.dir; c.sim.newPass(); c.sim.op({ mode: C, shape: 0, a: p, b: [p[0] + d[0] * c.size * .5, p[1] + d[1] * c.size * .5], rad: c.size * rnd(.8, 1.2), pow: c.pow * c.press * rnd(.7, 1.2), flake: 15 + c.size * .15, seed: rnd(900), reach: c.size * 1.8 });
-        const n = [-d[1], d[0]], w = c.size * .42; c.sim.op({ mode: G, a: [p[0] - n[0] * w, p[1] - n[1] * w], b: [p[0] + n[0] * w, p[1] + n[1] * w], rad: 1.5, depth: c.T * 2, seed: 2, reach: 5 });
+  { id: 'chisel', name: 'chisel', hint: 'hold and drag, it taps its way along', size: 14, sizes: [7, 20], what: 'blade', pow: 6, pows: [2, 22], pose: 'power', model: 'chisel', shake: 1.2, tap: 1,
+    move(c) { timer(c, 't', .15, () => { const p = c.b, d = c.st.d2 = c.len > .2 ? c.dir : c.st.d2 || c.dir; c.sim.newPass(); c.sim.op({ mode: C, shape: 0, a: p, b: [p[0] + d[0] * c.size * .9, p[1] + d[1] * c.size * .9], rad: c.size * rnd(1.3, 2), pow: c.pow * c.press * rnd(.7, 1.2), flake: 15 + c.size * .3, seed: rnd(900), reach: c.size * 3.2 });
+        const n = [-d[1], d[0]], w = c.size; c.sim.op({ mode: G, a: [p[0] - n[0] * w, p[1] - n[1] * w], b: [p[0] + n[0] * w, p[1] + n[1] * w], rad: 1.5, depth: c.T * 2, seed: 2, reach: 5 });
         c.kick(.5); c.flakes(p, 5, c.size * .5, [d[0] * .9, d[1] * .9 + .3], .9, .006, .024); c.dust(p, 1, .04, .2); c.hit('chisel_tap', .7); if (rnd() < .3) c.hit('chip_fall', .25, 1.3); }); } },
-  { id: 'hammer', name: 'hammer', hint: 'click to swing, hold to keep swinging', size: 78, sizes: [30, 190], pow: 11, pows: [3, 40], pose: 'power', model: 'hammer', swing: 1,
-    move(c) { timer(c, 't', .46, () => c.swing(() => { const p = c.b; blow(c, p, c.size, c.pow, 26 + c.size * .24); c.sim.op({ mode: MODE.BALL, a: p, b: p, rad: 15, len: 34, depth: c.surface(p)[0] - c.T * (c.pow * .55 + 2), seed: 1 }); c.sim.newPass(); cracks(c, p, c.size * 1.25, 6);
+  { id: 'hammer', name: 'hammer', hint: 'click to swing, hold to keep swinging, harder blows knock off more', size: 44, sizes: [24, 72], what: 'knocks off', pow: 11, pows: [3, 40], pose: 'power', model: 'hammer', swing: 1,
+    move(c) { timer(c, 't', .46, () => c.swing(() => { const p = c.b; blow(c, p, c.size, c.pow, 26 + c.size * .24); c.sim.op({ mode: MODE.BALL, a: p, b: p, rad: 16, len: 36, depth: c.surface(p)[0] - c.T * (c.pow * .55 + 2), seed: 1 }); c.sim.newPass(); cracks(c, p, c.size * 1.25, 6);
         c.kick(1); c.shake(5); c.flakes(p, 34, c.size * .6, [0, .3], 1.9, .008, .04); c.dust(p, 7, .09, .34); c.hit('hammer_wall', 1); c.hit('crack', .5, 1.1); setTimeout(() => c.hit('chip_fall', .4), 320); })); } },
-  { id: 'brush', name: 'wire brush', hint: 'a hundred little wires, good for fading a picture out', size: 32, sizes: [14, 90], pow: 1, pows: [.4, 4], pose: 'power', model: 'brush', shake: .6,
+  { id: 'brush', name: 'wire brush', hint: 'a hundred little wires, good for fading a picture out', size: 32, sizes: [16, 48], what: 'brush', pow: 1, pows: [.4, 4], pose: 'power', model: 'brush', shake: .6,
     move(c) { passes(c, 260); c.sim.op({ mode: G, tine: 26, a: c.a, b: c.b, dir: c.dir, rad: c.size, depth: c.T * c.pow * 1.5 * c.press, seed: c.st.seed, reach: c.size * 1.3 }); every(c, 'n', 34, p => c.sim.op({ mode: C, a: p, b: p, rad: rnd(6, 16), pow: 1.6, flake: 8, seed: rnd(900), reach: 26 }));
       every(c, 'd', 9, p => c.flakes(p, 1, c.size * .7, [c.dir[0] * .6, c.dir[1] * .6], .5, .002, .007)); every(c, 'du', 10, p => c.dust(p, 1, .04, .16)); c.loop('wire_brush', c.spd * 1.1, .85 + c.spd * .35); } },
-  { id: 'sander', name: 'sander', hint: 'hold it flat and keep moving, the contours open up', size: 64, sizes: [30, 150], pow: 1.6, pows: [.3, 6], pose: 'palm', model: 'sander', motor: 'sander', live: 1, buzz: .5,
+  { id: 'sander', name: 'sander', hint: 'hold it flat and keep moving, the contours open up', size: 63, sizes: [38, 90], what: 'pad', pow: 1.6, pows: [.3, 6], pose: 'palm', model: 'sander', motor: 'sander', live: 1, buzz: .5,
     move(c) { c.sim.op({ mode: MODE.SAND, a: c.a, b: c.b, rad: c.size, soft: .72, depth: c.T * c.pow * c.press * c.dt * 9, seed: rnd(900), reach: c.size * 1.06 });
       timer(c, 'du', .05, () => c.dust(c.edge(c.size), 1, .05, .2)); if (rnd() < c.dt * 12) c.flakes(c.edge(c.size), 1, 2, [0, 0], .5, .002, .005); } },
-  { id: 'grinder', name: 'grinder', hint: 'the disc bites deep, watch the sparks at the brick', size: 4.6, sizes: [2, 14], pow: 10, pows: [3, 40], pose: 'power', model: 'grinder', motor: 'grinder', buzz: .8, shake: .4,
-    move(c) { passes(c, 700); c.sim.op({ mode: G, soft: 1, a: c.a, b: c.b, dir: c.dir, rad: c.size, depth: c.T * c.pow * c.press, seed: c.st.seed, reach: c.size * 2 + 4 }); c.sim.op({ mode: MODE.HEAT, a: c.a, b: c.b, rad: c.size * 2.6, depth: .02, reach: c.size * 3 });
-      every(c, 'n', 22, p => c.sim.op({ mode: C, a: p, b: p, rad: c.size * rnd(2, 4.4), pow: rnd(1.5, 4), flake: 11, seed: rnd(900), reach: c.size * 6.6 }));
+  { id: 'grinder', name: 'grinder', hint: 'the disc bites deep, watch the sparks at the brick', size: 1.5, sizes: [1.2, 3.2], what: 'disc', pow: 10, pows: [3, 40], pose: 'power', model: 'grinder', motor: 'grinder', buzz: .8, shake: .4,
+    move(c) { passes(c, 700); c.sim.op({ mode: G, soft: 1, a: c.a, b: c.b, dir: c.dir, rad: c.size, depth: c.T * c.pow * c.press, seed: c.st.seed, reach: c.size * 2 + 4 }); c.sim.op({ mode: MODE.HEAT, a: c.a, b: c.b, rad: 11, depth: .02, reach: 13 });
+      every(c, 'n', 22, p => c.sim.op({ mode: C, a: p, b: p, rad: rnd(6, 15), pow: rnd(1.5, 4), flake: 11, seed: rnd(900), reach: 26 }));
       const deep = c.surface(c.b)[1] < 6; for (let i = 0; i < (deep ? 7 : 2); i++) c.spark(c.b, deep ? 1 : .6); timer(c, 'du', .04, () => c.dust(c.b, 1, .05, .26)); every(c, 'd', 12, p => c.flakes(p, 1, 4, [-c.dir[0], .4], 1.4, .003, .009)); } },
-  { id: 'router', name: 'router', hint: 'a round bit: drag slowly for beads, or hold to sink it', size: 17, sizes: [7, 60], pow: 7, pows: [2, 40], pose: 'power', model: 'router', motor: 'sander', motorRate: 1.7, buzz: .3,
+  { id: 'router', name: 'router', hint: 'a round bit: drag slowly for beads, or hold to sink it', size: 16, sizes: [7, 32], what: 'bit', pow: 7, pows: [2, 40], pose: 'power', model: 'router', motor: 'sander', motorRate: 1.7, buzz: .3,
     down(c) { c.st.plunge = 0; c.st.k = 0; },
-    move(c) { const peck = (p, d) => { const [h] = c.surface(p); c.sim.op({ mode: MODE.BALL, a: p, b: p, rad: c.size * 1.05, len: c.size * c.size / (2 * c.T * c.pow) , depth: h - c.T * c.pow * d, seed: 1 }); c.flakes(p, 3, c.size * .5, [0, .2], .8, .003, .010); c.dust(p, 1, .03, .16); };
+    move(c) { const peck = (p, d) => { const [h] = c.surface(p); c.sim.op({ mode: MODE.BALL, a: p, b: p, rad: c.size, len: c.size, depth: h - Math.min(c.size * .8, c.T * c.pow * d), seed: 1 }); c.flakes(p, 3, c.size * .5, [0, .2], .8, .003, .010); c.dust(p, 1, .03, .16); };
       if (c.len < .25) { c.st.plunge += c.dt * .9; timer(c, 't', .09, () => peck(c.b, Math.min(1.8, .35 + c.st.plunge * .7))); } else c.st.plunge = 0;
-      every(c, 'n', c.size * 1.32, p => { const k = c.st.k++; peck(p, .42 + .58 * Math.abs(Math.sin(k * .42 + p[1] * .02)) * c.press); }); } },
-  { id: 'heat', name: 'heat gun', hint: 'let it blister, then scrape or peel it off in sheets', size: 95, sizes: [40, 200], pow: 1, pows: [.3, 3], pose: 'pistol', model: 'heatgun', motor: 'heat_gun', off: 70, live: 1,
+      every(c, 'n', 1.5 * Math.min(c.size, Math.sqrt(2 * c.size * c.T * c.pow)), p => { const k = c.st.k++; peck(p, .42 + .58 * Math.abs(Math.sin(k * .42 + p[1] * .02)) * c.press); }); } },
+  { id: 'heat', name: 'heat gun', hint: 'let it blister, then scrape or peel it off in sheets', size: 45, sizes: [25, 80], what: 'hot spot', pow: 1, pows: [.3, 3], pose: 'pistol', model: 'heatgun', motor: 'heat_gun', off: s => 22 + s * .8, live: 1,
     move(c) { c.sim.op({ mode: MODE.HEAT, a: c.a, b: c.b, rad: c.size, depth: c.pow * c.dt * .42, reach: c.size * 1.05 }); const st = c.st; st.hot = (st.hot || 0) + c.dt - c.len * .004; if (st.hot < 0) st.hot = 0;
       timer(c, 'sm', .09, () => c.smoke(c.b, st.hot)); if (st.hot > 1.8) timer(c, 'pop', .3, () => { const p = c.edge(c.size * .6, 1); c.sim.newPass(); c.sim.op({ mode: C, a: p, b: p, rad: rnd(14, 34), pow: 2, flake: 20, seed: rnd(900), reach: 60 }); c.flakes(p, 3, 12, [0, .1], .3, .010, .03); c.hit('peel', .12, 1.5); }); } },
-  { id: 'laser', name: 'laser', hint: 'burns off exactly one clean coat at a time', size: 44, sizes: [10, 140], pow: 1, pows: [1, 12], step: 1, powName: 'coats', pose: 'pistol', model: 'laser', motor: 'torch', motorRate: 1.8, off: 120, beam: 1,
+  { id: 'laser', name: 'laser', hint: 'burns off exactly one clean coat at a time', size: 35, sizes: [8, 70], what: 'beam', pow: 1, pows: [1, 12], step: 1, powName: 'coats', pose: 'pistol', model: 'laser', motor: 'torch', motorRate: 1.8, off: 90, beam: 1,
     move(c) { passes(c, 1e9); c.sim.op({ mode: MODE.LASER, a: c.a, b: c.b, dir: c.dir, rad: c.size, len: 1.5, pow: Math.round(c.pow), reach: c.size + 6 }); const n = [-c.dir[1], c.dir[0]]; for (let i = 0; i < 5; i++) { const o = rnd(-1, 1) * c.size, p = [c.b[0] + n[0] * o, c.b[1] + n[1] * o]; if (rnd() < .5) c.spark(p, .35); if (rnd() < .4) c.dust(p, 1, .03, .3, [.55, .55, .58]); } } },
-  { id: 'jet', name: 'pressure washer', hint: 'blasts loose paint off and leaves it wet', size: 34, sizes: [14, 110], pow: 2.6, pows: [1, 14], pose: 'pistol', model: 'lance', motor: 'water', off: 110, beam: 2,
+  { id: 'jet', name: 'pressure washer', hint: 'blasts loose paint off and leaves it wet', size: 36, sizes: [14, 75], what: 'fan', pow: 2.6, pows: [1, 14], pose: 'pistol', model: 'lance', motor: 'water', off: s => 50 + s * 1.5, beam: 2,
     move(c) { timer(c, 't', .11, () => { c.sim.newPass(); c.st.seed = rnd(900); }); c.sim.op({ mode: MODE.JET, shape: 0, a: c.a, b: c.b, rad: c.size, pow: c.pow * c.press * rnd(.8, 1.15), flake: 10, seed: c.st.seed || 1, reach: c.size * 1.4 });
       for (let i = 0; i < 4; i++) c.spray(c.b); timer(c, 'd', .07, () => c.flakes(c.b, 2, c.size * .4, [0, .2], 1.9, .003, .012)); timer(c, 'r', .22, () => c.drip(c.edge(c.size * .7, 1), 0)); } },
-  { id: 'acid', name: 'paint stripper', hint: 'spray it on and let it run', size: 7.5, sizes: [4, 22], pow: 1, pows: [.3, 4], pose: 'pistol', model: 'bottle', motor: 'spray', off: 130,
+  { id: 'acid', name: 'paint stripper', hint: 'spray it on and let it run', size: 7, sizes: [4, 14], what: 'drops', pow: 1, pows: [.3, 4], pose: 'pistol', model: 'bottle', motor: 'spray', off: 100,
     move(c) { timer(c, 't', .1, () => { const p = c.edge(26, 1); c.drip(p, 1); c.spray(p, [.8, .85, .6]); }); } },
-  { id: 'spray', name: 'spray can', hint: 'put some paint back on', size: 30, sizes: [8, 120], pow: 1, pows: [.2, 2], pose: 'spray', model: 'can', motor: 'spray', off: 130, colours: 1,
+  { id: 'spray', name: 'spray can', hint: 'put some paint back on', size: 32, sizes: [12, 80], what: 'spray', pow: 1, pows: [.2, 2], pose: 'spray', model: 'can', motor: 'spray', off: s => 35 + s * 2, colours: 1,
     move(c) { c.sim.op({ mode: MODE.SPRAY, a: c.a, b: c.b, rad: c.size * 1.5, pow: c.pow * Math.min(1, c.dt * 14 + c.len / c.size * .7), col: [...c.colour, 1], seed: rnd(900), reach: c.size * 2.6 }); if (rnd() < .4) c.dust(c.b, 1, .05, .14, c.colour); } },
-  { id: 'banger', name: 'firecracker', hint: 'click to stick one on the wall, then stand back', size: 150, sizes: [70, 340], pow: 24, pows: [6, 80], pose: 'pinch', model: 'banger',
+  { id: 'banger', name: 'firecracker', hint: 'click to stick one on, then stand back. bigger cracker, bigger hole', size: 95, sizes: [55, 190], what: 'bang', pow: 24, pows: [6, 80], pose: 'pinch', model: 'banger',
     down(c) { const p = [...c.b], R = c.size, pow = c.pow; c.fuse(p, () => { blow(c, p, R, pow, 40 + R * .22); c.sim.newPass(); cracks(c, p, R, 11); c.sim.op({ mode: MODE.HEAT, a: p, b: p, rad: R * .75, depth: .5, reach: R }); c.shake(16); c.flakes(p, 120, R * .5, [0, .6], 3.4, .008, .05); c.dust(p, 26, .2, .5, [.45, .44, .43]); for (let i = 0; i < 70; i++) c.spark(p, 1.6); c.flash(p); c.hit('hammer_wall', 1.4, .55); c.hit('crack', 1, .8); setTimeout(() => c.hit('chip_fall', .9, .9), 420); }); } },
 ];
 export const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));

@@ -8,19 +8,20 @@ import { Debris } from './debris.js';
 import { Peel } from './peel.js';
 import { Sound } from './audio.js';
 import { Hand } from './hand.js';
-import { makeStreet } from './street.js';
+import { makePlaces, PLACES } from './places.js';
 import { setupUI } from './ui.js';
-import { MM_W, MM_H, WALL_Y, GROUND, toWorld, toMM, rnd, clamp, damp } from './space.js';
+import { MM_W, MM_H, WALL_Y, WALLS, GROUND, setWall, setBase, toWorld, toMM, rnd, clamp, damp } from './space.js';
 
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
 const canvas = $('#view'), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('scratch-v1-' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('scratch-v1-' + k, JSON.stringify(v)); } catch (e) { /* private window */ } } };
 
 // ── quality: how fine the wall is, picked from the graphics card, changeable in the panel ──
-const LEVELS = { light: { sim: 2048, photo: 1024, parallax: 8, shadow: 9, dpr: 1.25, shadowMap: 1024 }, high: { sim: 3072, photo: 2048, parallax: 12, shadow: 14, dpr: 1.75, shadowMap: 2048 }, ultra: { sim: 4096, photo: 2048, parallax: 18, shadow: 20, dpr: 2, shadowMap: 4096 } };
+const LEVELS = { light: { sim: { small: 2048, full: 2560, mural: 2560 }, photo: 1024, parallax: 8, shadow: 9, dpr: 1.25, shadowMap: 1024 }, high: { sim: { small: 3072, full: 4096, mural: 4096 }, photo: 2048, parallax: 12, shadow: 14, dpr: 1.75, shadowMap: 2048 }, ultra: { sim: { small: 4096, full: 6144, mural: 6144 }, photo: 2048, parallax: 18, shadow: 20, dpr: 2, shadowMap: 4096 } };
 const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 820;
 const weak = () => { // software drawing, phones' chips and older built-in graphics start on the light wall
   if (phone || (navigator.deviceMemory || 8) < 4) return true; try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|mali|adreno|powervr|intel(?!.*\barc\b)/i.test(n); } catch (e) { return false; } };
-const qName = Q.get('q') || store.get('quality', null) || (weak() ? 'light' : 'high'), quality = { ...(LEVELS[qName] || LEVELS.high) }; if (Q.get('photo')) quality.photo = +Q.get('photo'); if (Q.get('sim')) quality.sim = +Q.get('sim');
+const qName = Q.get('q') || store.get('quality', null) || (weak() ? 'light' : 'high'), quality = { ...(LEVELS[qName] || LEVELS.high) };
+const wallName = WALLS[Q.get('wall')] ? Q.get('wall') : WALLS[store.get('wall')] ? store.get('wall') : 'full'; setWall(wallName); quality.sim = quality.sim[wallName]; if (Q.get('photo')) quality.photo = +Q.get('photo'); if (Q.get('sim')) quality.sim = +Q.get('sim');
 
 const boot = msg => { const e = $('#bootText'); if (e) e.textContent = msg; };
 const fail = msg => { document.body.classList.add('failed'); boot(msg); };
@@ -33,6 +34,8 @@ async function start() {
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const next = { ultra: 'high', high: 'light' }[qName]; if (!next) return fail('The graphics card stopped. Reload the page to start again.'); document.body.classList.remove('ready'); boot('lighter wall for this graphics card'); store.set('quality', next); store.set('fellBack', 1); if (store.get('quality', null) !== next) return fail('The graphics card ran out of memory. Close other tabs and reload.'); const u = new URL(location.href), had = u.searchParams.has('q'); u.searchParams.delete('q'); setTimeout(() => had ? location.replace(u) : location.reload(), 700); });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
+  quality.sim = Math.min(quality.sim, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const placeName = PLACES[Q.get('place')] ? Q.get('place') : PLACES[store.get('place')] ? store.get('place') : 'street'; setBase(PLACES[placeName].low);
   const sim = new Sim(gl, { w: quality.sim, h: quality.sim * .625, widthMM: MM_W, heightMM: MM_H });
   const maxLayers = Math.min(140, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS));
   const photos = await (await fetch('assets/photos/photos.json')).json();
@@ -42,7 +45,7 @@ async function start() {
   await layers.sheet('assets/photos/thumbs.webp', DEF);
 
   // ── the stack ──
-  const A = window.SCRATCH = { THREE, sim, MODE, renderer, layers, TOOLS, photos, store, quality, qName, phone, DEF };
+  const A = window.SCRATCH = { THREE, sim, MODE, renderer, layers, TOOLS, photos, store, quality, qName, wallName, phone, DEF };
   A.mine = []; A.onlyMine = false; A.thick = store.get('thick', .55); A.count = 100;
   A.buildOrder = () => { // list from the top coat down
     const mine = A.mine.map(m => m.slot); let top = A.onlyMine && mine.length ? [] : Array.from({ length: DEF }, (_, i) => i);
@@ -51,63 +54,78 @@ async function start() {
     return l;
   };
   A.repaint = () => { // a fresh, whole wall
-    const top = A.buildOrder(), order = [...top].reverse(); A.order = order; const f = buildField(layers, order, A.thick);
+    const top = A.buildOrder(), order = [...top].reverse(); A.order = order; const f = buildField(layers, order, A.thick, 1, MM_W / 1920);
     sim.setField(f.data, f.w, f.h, order.length, A.thick); sim.reset(); const U = wall.userData.u; U.uTable.value?.dispose(); U.uTable.value = layerTable(layers, order); U.uN.value = sim.N; U.uT.value = sim.T; U.uRef.value = sim.N * sim.T; U.uDeep.value = 2;
-    A.table = U.uTable.value.image.data; debris.clear(); peel.clear(); drips.length = 0; A.deepest = 0; A.touched = false; renderer.resetState(); A.ui?.stack();
+    A.table = U.uTable.value.image.data; debris.clear(); peel.clear(); drips.length = 0; A.deepest = 0; A.touched = false; A.street?.depth(sim.N * sim.T / 1000); strokes.length = 0; renderer.resetState(); A.ui?.stack();
   };
 
   // ── scene ──
   const scene = A.scene = new THREE.Scene(), cam = A.cam = new THREE.PerspectiveCamera(32, 1, .04, 80);
   const wall = A.wall = makeWall(sim, layers, quality); wall.position.set(0, WALL_Y, 0); scene.add(wall);
   const sun = A.sun = new THREE.DirectionalLight(0xffeed6, 4.4); sun.castShadow = true; sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap); sun.shadow.bias = -.0004; sun.shadow.normalBias = .004; sun.shadow.radius = 3.5; scene.add(sun, sun.target);
+  const lamp = A.lamp = new THREE.SpotLight(0xfff1dd, 0, 16, 1.0, .55, 1.6); lamp.castShadow = true; lamp.visible = false; lamp.shadow.mapSize.set(quality.shadowMap, quality.shadowMap); lamp.shadow.bias = -.0006; lamp.shadow.normalBias = .006; lamp.shadow.radius = 4; lamp.shadow.camera.near = .2; scene.add(lamp, lamp.target);
   const flash = new THREE.PointLight(0xffc27a, 0, 3, 1.6); scene.add(flash);
   const pm = new THREE.PMREMGenerator(renderer);
-  try { const h = await new HDRLoader().loadAsync('assets/env/street.hdr'); h.mapping = THREE.EquirectangularReflectionMapping; A.sky = h; scene.background = h; scene.backgroundRotation.y = 2.4; scene.backgroundBlurriness = .04; scene.backgroundIntensity = .8;
-    // light only arrives from the street side: behind everything there is a wall
-    const es = new THREE.Scene(); es.background = h; es.backgroundRotation.y = 2.4; const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(.20, .165, .15) })); back.position.set(0, 5, -.9); es.add(back); scene.environment = pm.fromScene(es, .012, .1, 100).texture; } catch (e) { scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x8a8580, 2)); }
-  scene.environmentIntensity = .85;
-  A.setSun = (az, el) => { A.az = az; A.el = el; const a = az * Math.PI / 180, e = el * Math.PI / 180, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)); sun.userData.d = d; wall.userData.u.uSunDir.value.copy(d); };
-  A.setSun(store.get('az', -48), store.get('el', 30));
+  // the sky of a place. Light only arrives from the open side: behind everything there is a wall
+  A.setSky = async P => {
+    const old = [A.sky, A.skyEnv]; try { const h = await new HDRLoader().loadAsync(`assets/env/${P.hdr}.hdr`); h.mapping = THREE.EquirectangularReflectionMapping; A.sky = h; scene.background = h; scene.backgroundRotation.y = P.rot; scene.backgroundBlurriness = P.blur ?? .04; scene.backgroundIntensity = P.bg;
+      const es = new THREE.Scene(); es.background = h; es.backgroundRotation.y = P.rot; const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(...P.bounce) })); back.position.set(0, 5, -.9); es.add(back); A.skyEnv = pm.fromScene(es, .012, .1, 100); scene.environment = A.skyEnv.texture; old[0]?.dispose(); old[1]?.dispose(); } catch (e) { if (!A.sky) scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x8a8580, 2)); }
+    scene.environmentIntensity = P.env; renderer.resetState();
+  };
+  A.setSun = (az, el) => { A.az = az; A.el = el; const a = az * Math.PI / 180, e = el * Math.PI / 180, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)); sun.userData.d = d; wall.userData.u.uSunDir.value.copy(d); const L = lamp.visible; if (L) { lamp.position.set(0, WALL_Y, 0).addScaledVector(d, A.lampFar || 3.4); lamp.position.y = Math.min(lamp.position.y, A.street?.top ? A.street.top - .12 : 9); lamp.target.position.set(0, WALL_Y - .1, 0); } wall.userData.u.uLamp.value.set(lamp.position.x, lamp.position.y, lamp.position.z, L ? 1 : 0); A.street?.lit?.(); };
+  const strokes = []; // what undo goes back through: the wall's strokes and the other things', in order
 
   const debris = A.debris = new Debris(scene, layers), peel = A.peel = new Peel(scene, layers), sound = A.sound = new Sound(), hand = A.hand = new Hand(scene, A), drips = [];
-  A.street = makeStreet(scene, A);
+  const S = A.street = makePlaces(scene, A); await S.enter(placeName);
   A.repaint();
 
   // ── camera ──
-  const view = A.view = { x: 0, y: WALL_Y, d: 2.25, yaw: 0, pitch: 0, tx: 0, ty: WALL_Y, td: 2.25, tyaw: 0, tpitch: 0, shake: 0, z: 0, tz: 0 };
-  const fit = () => { const w = innerWidth, h = innerHeight, asp = w / h, t = Math.tan(cam.fov * Math.PI / 360); return Math.min(Math.max(.62 / t, .5 / t), .99 / (t * asp) * 1.0 + 0) || 2; };
-  A.home = (now) => { const t = Math.tan(cam.fov * Math.PI / 360), asp = innerWidth / innerHeight; const side = innerWidth > 850 ? 250 : 0; const usable = (innerWidth - side) / innerWidth; view.td = asp * usable > 1.45 ? .585 / t : clamp(.93 / (t * asp * usable), .7, 2.6); view.tx = -side / innerWidth * t * asp * view.td * .92; view.ty = WALL_Y - .005; view.tyaw = view.tpitch = 0; if (now) Object.assign(view, { x: view.tx, y: view.ty, d: view.td, yaw: 0, pitch: 0 }); };
+  const view = A.view = { k: 9, x: 0, y: WALL_Y, d: 2.25, yaw: 0, pitch: 0, tx: 0, ty: WALL_Y, td: 2.25, tyaw: 0, tpitch: 0, shake: 0, z: 0, tz: 0 };
+  // far enough back to see the whole wall, or close enough to work; home switches between the two
+  A.home = (now, near) => {
+    const t = Math.tan(cam.fov * Math.PI / 360), asp = innerWidth / innerHeight, side = innerWidth > 850 ? 250 : 0, usable = (innerWidth - side) / innerWidth, all = Math.max(MM_H / 1845 / t, MM_W / 1840 / (t * asp * usable));
+    const work = asp * usable > 1 ? 2.3 : 1.9; view.near = near ?? false; view.td = near ? Math.min(work, all) : Math.min(all, (A.street?.far || 7.5) - .1); view.tx = -side / innerWidth * t * asp * view.td * .92; view.ty = clamp(WALL_Y - .005, view.td * t - .35, 9); view.tz = view.tyaw = view.tpitch = 0; if (now) Object.assign(view, { x: view.tx, y: view.ty, z: 0, d: view.td, yaw: 0, pitch: 0 });
+  };
   const ptr = { x: 0, y: 0, nx: 0, ny: 0 };
   function camera(dt) {
-    for (const [k, t] of [['x', 'tx'], ['y', 'ty'], ['z', 'tz'], ['d', 'td'], ['yaw', 'tyaw'], ['pitch', 'tpitch']]) view[k] = damp(view[k], view[t], 9, dt);
+    for (const [k, t] of [['x', 'tx'], ['y', 'ty'], ['z', 'tz'], ['d', 'td'], ['yaw', 'tyaw'], ['pitch', 'tpitch']]) view[k] = damp(view[k], view[t], view.k, dt); view.k = Math.min(9, view.k + dt * 2.2);
     view.shake *= Math.exp(-dt * 7); const s = view.shake * .0011, sx = rnd(-s, s), sy = rnd(-s, s), lean = A.still ? 0 : 1;
-    const yaw = view.yaw + ptr.nx * .035 * lean, pitch = view.pitch - ptr.ny * .02 * lean, cx = view.x + Math.sin(yaw) * view.d * Math.cos(pitch), cy = Math.max(.12, view.y + Math.sin(pitch) * view.d), cz = view.z + Math.cos(yaw) * Math.cos(pitch) * view.d;
+    const yaw = view.yaw + ptr.nx * .035 * lean, pitch = view.pitch - ptr.ny * .02 * lean, cx = view.x + Math.sin(yaw) * view.d * Math.cos(pitch), cy = clamp(view.y + Math.sin(pitch) * view.d, .12, S.top ? S.top - .2 : 99), cz = Math.min(view.z + Math.cos(yaw) * Math.cos(pitch) * view.d, S.deep || 99);
     cam.position.set(cx + sx, cy + sy, cz); cam.lookAt(view.x + sx, view.y + sy, view.z); cam.updateMatrixWorld();
     // the shadow camera hugs what is in view, so the hand's shadow stays crisp
-    const r = clamp(view.d * .62, .5, 4.2), c = sun.shadow.camera; sun.target.position.set(view.x, Math.max(view.y, r * .55), view.z); sun.position.copy(sun.target.position).addScaledVector(sun.userData.d, 7);
+    const r = clamp(view.d * .62, .5, 4.6), c = sun.shadow.camera; sun.target.position.set(view.x, Math.max(view.y, r * .55), view.z); sun.position.copy(sun.target.position).addScaledVector(sun.userData.d, 7);
     if (Math.abs(c.right - r) > .02) { c.left = c.bottom = -r; c.right = c.top = r; c.near = .5; c.far = 14; c.updateProjectionMatrix(); }
   }
   function resize() { const d = Math.min(devicePixelRatio || 1, quality.dpr) * (A.dprScale || 1); renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); debris.points.material.uniforms.uPx.value = innerHeight * d / (2 * Math.tan(cam.fov * Math.PI / 360)); }
-  A.resize = resize; addEventListener('resize', () => { resize(); A.home(); }); resize(); A.home(true);
+  A.resize = resize; addEventListener('resize', () => { resize(); A.home(false, view.near); }); resize(); A.home(true);
 
   // ── pointer -> wall ──
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hitV = new THREE.Vector3(), v = new THREE.Vector3();
-  const pick = (x, y) => { ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); if (A.place === 'van') return A.street.van?.pick(ray) || null; return ray.ray.intersectPlane(plane, hitV) ? toMM(hitV) : null; };
+  // `on` is the thing under the tool: null is the painted wall, else a Body. While the tool is down it stays on that thing
+  let on = null, seen = 0; const wide = p => inWall(p, 0), plain = () => ray.ray.intersectPlane(plane, hitV) ? toMM(hitV) : null;
+  const pick = (x, y, fresh) => {
+    ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, cam); if (H.down) return on ? on.pick(ray, toMM) : plain();
+    if (!fresh && seen === A.tickCount && A.tickCount) return undefined; seen = A.tickCount; // looking through the whole street once a frame is enough
+    const p = plain(), hit = S.hit(ray), dw = p ? hitV.distanceTo(ray.ray.origin) : 1e9; if (hit && hit.distance < dw) { on = hit.body; on.sample(hit); return toMM(hit.point); }
+    if (!p) return null; if (wide(p)) { on = null; return p; } if (S.back?.body && S.back.body.z(p) !== null) { on = S.back.body; on.chip = on.K.chip; } else on = null; return p;
+  };
+  const inWall = (p, m) => p[0] > -m && p[1] > -m && p[0] < MM_W + m && p[1] < MM_H + m;
   const H = A.hstate = { want: [MM_W * .62, MM_H * .42], pos: [MM_W * .62, MM_H * .42], down: false, over: false, press: 1, held: 0, kick: 0, dir: [1, 0], spd: 0, swing: 0 };
-  let st = {}, tool = byId.scraper; A.sizes = store.get('sizes', {}); A.pows = store.get('pows', {}); A.colour = [.22, 1, .53];
+  let st = {}, tool = byId.scraper; A.sizes = store.get('sizes2', {}); A.pows = store.get('pows', {}); A.colour = [.22, 1, .53];
   A.setTool = id => { if (H.down) lift(); tool = A.tool = byId[id] || TOOLS[0]; st = {}; hand.setTool(tool); sound.hit('tool_pickup', .35); store.set('tool', tool.id); A.ui?.tool(); };
-  A.size = () => A.sizes[tool.id] ?? tool.size; A.pow = () => A.pows[tool.id] ?? tool.pow;
+  A.size = () => clamp(A.sizes[tool.id] ?? tool.size, ...tool.sizes); A.pow = () => A.pows[tool.id] ?? tool.pow;
 
   // what a tool can ask for
-  const onVan = () => A.place === 'van' && !!A.street.van; A.place = 'wall';
-  A.goto = p => { if (p === 'van' && !A.street.van) return; if (H.down) lift(); A.place = p; if (p === 'van') Object.assign(view, { tx: 4.3, ty: 1.22, tz: 2.35, td: innerWidth / innerHeight > 1.2 ? 2.7 : 3.2, tyaw: 0, tpitch: 0 }); else { view.tz = 0; A.home(); } A.ui?.places?.(); };
+  A.on = () => on; const NAILS = [-32, -11, 11, 32].map(x => [x, 0]);
+  A.goto = i => { const p = S.spots[i]; if (H.down) lift(); view.k = Math.min(view.k, 4); if (!p) { A.home(false, A.spot === -1 && !view.near); A.spot = -1; } else { Object.assign(view, { tx: p.x, ty: p.y, tz: p.z, td: p.d * (innerWidth / innerHeight > 1.2 ? 1 : 1.2), tyaw: 0, tpitch: 0 }); A.spot = i; } A.ui?.places?.(); }; A.spot = -1;
+  A.enter = async id => { if (id === S.id || A.moving) return; A.moving = true; if (H.down) lift(); strokes.length = 0; sim.clearUndo(); on = null; drips.length = 0; debris.clear(); peel.clear(); store.set('place', id); await S.enter(id); A.home(true); view.k = 2; A.spot = -1; A.ui?.places?.(); A.ui?.light?.(); await (A.streetReady = S.load()); A.moving = false; };
   const slotAt = s => A.order[clamp(Math.floor(s - .02), 0, A.order.length - 1)], tab = (k, row) => { const o = ((row ? 128 : 0) + clamp(k, 0, 127)) * 4; return [A.table[o] / 255, A.table[o + 1] / 255, A.table[o + 2] / 255]; };
-  const at = (p, z = 0) => { const h = onVan() ? (A.street.van.z(p) ?? H.z ?? 0) : sim.at(p[0], p[1])[0] - sim.N * sim.T; return toWorld(new THREE.Vector3(), p[0], p[1], h + z); };
+  const at = (p, z = 0) => { const h = on ? (on.z(p) ?? H.z ?? 0) : sim.at(p[0], p[1])[0] - sim.N * sim.T; return toWorld(new THREE.Vector3(), p[0], p[1], h + z); };
   A.chipAt = (p, sp, f, s0, s1, col) => { const q = [p[0] + rnd(-sp, sp), p[1] + rnd(-sp, sp)]; debris.chip(at(q, 5), [rnd(-.6, .6) * f, rnd(-.1, .7) * f, rnd(.25, 1) * f], s0 + (s1 - s0) * rnd() ** 2, [0, 0], -1, col, 0); };
   const colourAt = p => { const s = sim.at(p[0], p[1])[1], t = layers.thumbs[slotAt(s)]; if (!t) return [.7, .68, .65]; const x = clamp(p[0] / MM_W * 192 | 0, 0, 191), y = clamp(p[1] / MM_H * 120 | 0, 0, 119), o = (y * 192 + x) * 4; return [t[o] / 255, t[o + 1] / 255, t[o + 2] / 255]; };
   const c = A.ctx = {
-    sim, get T() { return sim.T; }, get st() { return st; }, a: null, b: null, dir: [1, 0], len: 0, dt: 0, press: 1, spd: 0, get size() { return A.size(); }, get pow() { return A.pow(); }, get colour() { return A.colour; },
-    surface: p => onVan() ? [0, 9] : sim.at(p[0], p[1]),
+    sim, get T() { return sim.T; }, get st() { return st; }, a: null, b: null, dir: [1, 0], len: 0, dt: 0, press: 1, spd: 0, get size() { return A.size(); }, get pow() { return A.pow(); }, get colour() { return A.colour; }, get nails() { return A.nails || NAILS; },
+    surface: p => on ? [0, 9] : sim.at(p[0], p[1]),
     edge: (r, inside) => { const a = rnd(6.283), k = inside ? Math.sqrt(rnd()) * r : r; return [c.b[0] + Math.cos(a) * k, c.b[1] + Math.sin(a) * k]; },
     flakes(p, n, spread, dir, force, s0, s1) {
       n = n < 4 ? (rnd() < n % 1 ? Math.ceil(n) : Math.floor(n) || 1) : n; const [, s] = sim.at(p[0], p[1]);
@@ -124,7 +142,7 @@ async function start() {
     swing(fn) { if (H.swing > 0) return; H.swing = 1; H.onHit = fn; },
     drip(p, kind) { if (drips.length < 60) drips.push({ p: [...p], k: kind, r: c.size * (kind ? rnd(.7, 1.3) : .16), v: rnd(20, 60), life: kind ? rnd(2.2, 6) : rnd(1.5, 3.5), t: 0, w: rnd(9), depth: c.pow }); },
     flash(p) { flash.position.copy(at(p, 120)); flash.intensity = 60; },
-    fuse(p, fn) { const van = onVan(), R = c.size; hand.stick(p, 1.35, van ? () => { A.street.van.bang(p, R, c); renderer.resetState(); c.shake(16); for (let i = 0; i < 60; i++) A.chipAt(p, R * .4, 3, .005, .03, rnd() < .7 ? [.10, .27, .25] : [.2, .2, .2]); c.dust(p, 26, .2, .5, [.45, .44, .43]); for (let i = 0; i < 70; i++) c.spark(p, 1.6); c.flash(p); c.hit('metal_hit', 1.4, .6); c.hit('hammer_wall', 1, .6); } : fn); sound.hit('peel', .2, 2); },
+    fuse(p, fn) { const van = on, R = c.size; hand.stick(p, 1.35, van ? () => { van.bang(p, R, c); renderer.resetState(); c.shake(16); for (let i = 0; i < 60; i++) A.chipAt(p, R * .4, 3, .005, .03, rnd() < .7 ? van.chip : [.2, .2, .2]); c.dust(p, 26, .2, .5, [.45, .44, .43]); for (let i = 0; i < 70; i++) c.spark(p, 1.6); c.flash(p); if (van.K.metal) c.hit('metal_hit', 1.4, .6); c.hit('hammer_wall', van.K.metal ? 1 : 1.4, .6); } : fn); sound.hit('peel', .2, 2); },
     cut() { // a loop closed by the blade drops out as one piece
       const t = st.trail ||= []; t.push([...c.b]); if (t.length > 700) t.shift(); if (t.length < 14) return; const p1 = t[t.length - 2], p2 = t[t.length - 1]; if (!p1) return;
       for (let i = 0; i < t.length - 12; i++) { let X = cross(p1, p2, t[i], t[i + 1]), near = false; if (!X && Math.hypot(p2[0] - t[i][0], p2[1] - t[i][1]) < 5 + c.size * 2) { X = t[i]; near = true; } if (!X) continue; const loop = [X, ...t.slice(i + 1, -1)]; const area = Math.abs(loop.reduce((s, q, j) => { const r = loop[(j + 1) % loop.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0) / 2); if (near) { const L = loop.reduce((s, q, j) => { const r = loop[(j + 1) % loop.length]; return s + Math.hypot(q[0] - r[0], q[1] - r[1]); }, 0); if (area < 600 || area / (L * L) < .022) continue; } st.trail = [p2]; if (area < 250) return; dropPiece(loop, area); return; }
@@ -144,48 +162,47 @@ async function start() {
   // ── input: one finger or left button works the tool, everything else moves the view ──
   const touches = new Map(); let pan = null, keep = {};
   const press = e => e.pointerType === 'pen' && e.pressure ? .35 + e.pressure * 1.1 : 1;
-  const lower = () => { if (H.down) return; H.down = true; H.held = 0; st = {}; H.pos = [...H.want]; H.last = [...H.want]; if (onVan()) A.street.van.save(); else { sim.newPass(); sim.beginStroke(); } c.a = c.b = [...H.pos]; c.len = 0; c.dt = 0; if (!onVan() || tool.id === 'banger') tool.down?.(c); A.touched = true; A.ui?.began(); };
-  function lift() { if (!H.down) return; H.down = false; if (!onVan()) { tool.up?.(c); sim.endStroke(); } H.onHit = H.swing > 0 ? H.onHit : null; A.ui?.stack(); }
+  const lower = () => { if (H.down) return; H.down = true; H.held = 0; st = {}; H.pos = [...H.want]; H.last = [...H.want]; if (on) { on.save(); renderer.resetState(); strokes.push(on); } else { sim.newPass(); sim.beginStroke(); strokes.push(null); } if (strokes.length > 60) strokes.shift(); c.a = c.b = [...H.pos]; c.len = 0; c.dt = 0; if (!on || tool.id === 'banger') tool.down?.(c); A.touched = true; A.ui?.began(); };
+  function lift() { if (!H.down) return; H.down = false; if (!on) { tool.up?.(c); sim.endStroke(); } H.onHit = H.swing > 0 ? H.onHit : null; A.ui?.stack(); }
   canvas.addEventListener('pointerdown', e => {
     sound.start(); canvas.setPointerCapture?.(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (touches.size === 2) { if (H.down) { lift(); } const [a, b] = [...touches.values()]; pan = { two: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, td: view.td }; return; }
     if (e.button === 2 || e.button === 1 || A.spaceDown) { pan = { x: e.clientX, y: e.clientY, orbit: e.button === 2 }; return; }
-    move(e); H.press = press(e); const p = pick(e.clientX, e.clientY); if (p) { H.want = p; if (onVan() || inWall(p, 60)) lower(); }
+    move(e); H.press = press(e); const p = pick(e.clientX, e.clientY, true); if (p) { H.want = p; if (on || inWall(p, 60)) lower(); }
   });
-  const inWall = (p, m) => p[0] > -m && p[1] > -m && p[0] < MM_W + m && p[1] < MM_H + m;
-  function move(e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / innerWidth * 2 - 1; ptr.ny = e.clientY / innerHeight * 2 - 1; const p = pick(e.clientX, e.clientY); if (p) H.want = p; H.over = !!p; H.press = press(e); }
+  function move(e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / innerWidth * 2 - 1; ptr.ny = e.clientY / innerHeight * 2 - 1; const p = pick(e.clientX, e.clientY); H.press = press(e); if (p === undefined) { ptr.late = 1; return; } ptr.late = 0; if (p) H.want = p; H.over = !!p; }
   canvas.addEventListener('pointermove', e => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pan?.two && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; panBy(x - pan.x, y - pan.y); view.td = clamp(pan.td * pan.d / d, .3, 7); pan.x = x; pan.y = y; return; }
+    if (pan?.two && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; panBy(x - pan.x, y - pan.y); view.td = clamp(pan.td * pan.d / d, .3, S.far || 7.5); pan.x = x; pan.y = y; return; }
     if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; pan.x = e.clientX; pan.y = e.clientY; if (pan.orbit && !e.shiftKey) { view.tyaw = clamp(view.tyaw - dx * .004, -1.25, 1.25); view.tpitch = clamp(view.tpitch + dy * .003, -.45, .7); } else panBy(dx, dy); return; }
     move(e);
   });
-  const LX = () => A.place === 'van' ? [1.6, 6.6] : (m => [-m, m])(1.1 + Math.max(0, view.td - 1.4) * .7);
-  const panBy = (dx, dy) => { const k = 2 * Math.tan(cam.fov * Math.PI / 360) * view.d / innerHeight; view.tx = clamp(view.tx - dx * k, ...LX()); view.ty = clamp(view.ty + dy * k, .25, 2.6); };
+  const LX = () => S.range, LY = () => [.2, Math.min(S.top || 9, Math.max(2.6, WALL_Y + MM_H / 2000))];
+  const panBy = (dx, dy) => { const k = 2 * Math.tan(cam.fov * Math.PI / 360) * view.d / innerHeight; view.k = 9; view.tx = clamp(view.tx - dx * k, ...LX()); view.ty = clamp(view.ty + dy * k, ...LY()); };
   const up = e => { touches.delete(e.pointerId); if (pan && (!pan.two || touches.size < 2)) pan = null; lift(); };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', e => e.preventDefault());
-  canvas.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(clamp(e.deltaY, -120, 120) * .0016), nd = clamp(view.td * k, .3, 7), f = 1 - nd / view.td, p = pick(e.clientX, e.clientY); if (p) { toWorld(v, p[0], p[1]); view.tx = clamp(view.tx + (v.x - view.tx) * f, ...LX()); view.ty = clamp(view.ty + (v.y - view.ty) * f, .25, 2.6); } view.td = nd; }, { passive: false });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(clamp(e.deltaY, -120, 120) * .0016), nd = clamp(view.td * k, .3, S.far || 7.5), f = 1 - nd / view.td, p = pick(e.clientX, e.clientY, true), q = H.down ? null : p; view.k = 9; if (q) { toWorld(v, q[0], q[1]); view.tx = clamp(view.tx + (v.x - view.tx) * f, ...LX()); view.ty = clamp(view.ty + (v.y - view.ty) * f, ...LY()); view.tz = f > 0 ? view.tz + (((on?.z(q) ?? 0) / 1000) - view.tz) * Math.min(1, f * 2.2) : view.tz * (1 + f * .8); } view.td = nd; }, { passive: false });
 
-  A.undo = () => { if (onVan()) { if (A.street.van.undo()) { sound.hit('tool_pickup', .15); renderer.resetState(); } else A.ui?.say('nothing to undo'); return; } if (sim.undo()) { sound.hit('tool_pickup', .15); } else A.ui?.say('nothing to undo'); };
+  A.undo = () => { if (H.down) lift(); while (strokes.length) { const b = strokes.pop(); if (b ? b.undo() : sim.undo()) { sound.hit('tool_pickup', .15); renderer.resetState(); return; } } A.ui?.say('nothing to undo'); };
 
   // ── one frame ──
   function step(dt, now) {
-    keep = {}; c.dt = dt;
+    keep = {}; c.dt = dt; if (ptr.late && !H.down) { ptr.late = 0; const p = pick(ptr.x, ptr.y, true); if (p) H.want = p; H.over = !!p; }
     // the hand follows the pointer like an arm would: quick, never instant
     const k = H.down ? 1 - Math.exp(-dt * 34) : 1 - Math.exp(-dt * 16), old = [...H.pos]; H.pos = [H.pos[0] + (H.want[0] - H.pos[0]) * k, H.pos[1] + (H.want[1] - H.pos[1]) * k];
     let dx = H.pos[0] - old[0], dy = H.pos[1] - old[1], len = Math.hypot(dx, dy); H.spd = damp(H.spd, clamp(len / Math.max(dt, .004) / 900, 0, 1), 12, dt); if (len > .4) { const kk = clamp(len / 14, .08, .8); H.dir = nrm(H.dir[0] * (1 - kk) + dx / len * kk, H.dir[1] * (1 - kk) + dy / len * kk); }
     if (H.swing > 0) { const was = H.swing; H.swing -= dt / .34; if (was > .45 && H.swing <= .45 && H.onHit) { c.b = [...H.pos]; const f = H.onHit; H.onHit = null; f(); } }
     if (H.down) {
       H.held += dt; const n = Math.max(1, Math.min(8, Math.ceil(len / 45))); c.spd = H.spd; c.press = H.press; let a = old;
-      for (let i = 1; i <= n; i++) { const b = [old[0] + dx * i / n, old[1] + dy * i / n]; c.a = a; c.b = b; c.len = len / n; c.dt = dt / n; c.dir = c.len > .05 ? nrm(b[0] - a[0], b[1] - a[1]) : [...H.dir]; if (onVan()) { A.street.van.work(c, tool.id); a = b; continue; } if (tool.id === 'peel' && !st.on) break; tool.move?.(c); a = b; }
+      for (let i = 1; i <= n; i++) { const b = [old[0] + dx * i / n, old[1] + dy * i / n]; c.a = a; c.b = b; c.len = len / n; c.dt = dt / n; c.dir = c.len > .05 ? nrm(b[0] - a[0], b[1] - a[1]) : [...H.dir]; if (on) { on.work(c, tool.id); a = b; continue; } if (S.back?.body && !inWall(b, -4) && tool.id !== 'peel' && tool.id !== 'banger') { if (!st.off) { st.off = 1; S.back.body.save(); renderer.resetState(); strokes.push(S.back.body); } S.back.body.work(c, tool.id); if (!inWall(b, c.size + 20)) { a = b; continue; } } if (tool.id === 'peel' && !st.on) break; tool.move?.(c); a = b; }
       if (tool.motor) { keep[tool.motor] = 1; sound.set(tool.motor, .62, (tool.motorRate || 1) * (tool.live || tool.buzz ? .92 - H.spd * .06 : 1)); }
     } else if (tool.motor && tool.buzz && H.over && A.ctxIdle) { /* motors rest when lifted */ }
     sound.quiet(keep);
     // running drops
     for (let i = drips.length - 1; i >= 0; i--) { const d = drips[i]; d.t += dt; const v0 = d.v * (d.k ? .9 : 3.4) * (1 - d.t / d.life) + 4, q = [d.p[0] + Math.sin(d.t * 2.3 + d.w) * dt * 14, d.p[1] - v0 * dt]; if (d.k) sim.op({ mode: MODE.ACID, a: d.p, b: q, rad: d.r, depth: sim.T * d.depth * dt * 13 * (1 - d.t / d.life * .6), seed: d.w, reach: d.r * 2.6 }); else sim.op({ mode: MODE.JET, a: d.p, b: q, rad: d.r + 2, pow: 0, reach: d.r + 4 }); if (d.k && rnd() < dt * 3) debris.puff(at(d.p, 6), [0, .1, .04], { s0: .012, s1: .07, life: 1.2, a: .13, c: [.85, .88, .8], g: -.06 }); d.p = q; if (d.t > d.life || q[1] < -5) drips.splice(i, 1); }
     if (peel.cur) peel.shape(st.z || 0, now); peel.update(dt); debris.update(dt); flash.intensity *= Math.exp(-dt * 16);
-    const [h, s] = sim.at(H.pos[0], H.pos[1]); H.z = onVan() ? A.street.van.z(H.pos) ?? H.z : h - sim.N * sim.T; H.layer = s; if (H.down && !onVan()) { A.deepest = Math.max(A.deepest, sim.N - Math.max(0, s)); wall.userData.u.uDeep.value = Math.max(wall.userData.u.uDeep.value, -H.z + 4); }
-    H.kick *= Math.exp(-dt * 13); hand.update(dt, H, now, view); camera(dt);
+    const [h, s] = sim.at(H.pos[0], H.pos[1]); H.z = on ? on.z(H.pos) ?? H.z : inWall(H.pos, 0) ? h - sim.N * sim.T : -sim.N * sim.T; H.layer = s; if (H.down && !on) { A.deepest = Math.max(A.deepest, sim.N - Math.max(0, s)); wall.userData.u.uDeep.value = Math.max(wall.userData.u.uDeep.value, -H.z + 4); }
+    H.kick *= Math.exp(-dt * 13); S.update(dt); hand.update(dt, H, now, view); camera(dt);
   }
   const nrm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
   let last = performance.now(), slow = 0, fast = 0;
@@ -203,7 +220,7 @@ async function start() {
   const url = i => ({ url: new URL('assets/photos/' + photos[i].file, location.href).href }); let done = 0;
   const first = Math.min(3, DEF); const pump = setInterval(() => { if (layers.tick(1)) renderer.resetState(); }, 8);
   await Promise.all(Array.from({ length: first }, (_, i) => layers.load(i, url(i)))); clearInterval(pump);
-  requestAnimationFrame(t => { last = t; loop(t); }); document.body.classList.add('ready'); window.READY = 1;
+  requestAnimationFrame(t => { last = t; loop(t); }); document.body.classList.add('ready'); window.READY = 1; setTimeout(() => { if (!A.touched && A.spot === -1 && !view.near && !A.still) { view.k = .6; A.home(false, true); } }, 1500);
   setTimeout(() => A.streetReady = A.street.load(), 60);
   A.loading = (async () => { let i = first; const next = async () => { while (i < DEF) { const k = i++; try { await layers.load(k, url(k)); } catch (e) { console.warn('photo', k, e.message); } done++; A.ui.progress((done + first) / DEF); } }; await Promise.all([next(), next(), next(), next()]); A.ui.progress(1); })();
 }

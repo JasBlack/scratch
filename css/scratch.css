@@ -13,7 +13,7 @@ body.ready #view.held{cursor:none}
 .panel{padding:11px 12px}
 .panel.head{display:flex;align-items:center;gap:10px;padding:13px 14px}
 .panel.head .status{margin-left:auto;display:flex;gap:8px;font-size:8px;flex:none}.panel.head .brand{font-size:12.5px;letter-spacing:.14em}
-#place{position:fixed;right:14px;top:14px;z-index:4;background:var(--panel)}#place button{height:30px;padding:0 13px;font-size:10px}
+#side{z-index:4}#place{position:fixed;right:14px;top:14px;z-index:4;background:var(--panel)}#place button{height:30px;padding:0 13px;font-size:10px}
 .panel.head em{font-style:normal}
 .fold{display:none;border:0;background:none;color:var(--muted);font-size:13px;width:32px;height:32px;margin:-9px -8px -9px 0;cursor:pointer}
 .panel-title{margin-bottom:10px}
@@ -57,10 +57,12 @@ dialog::backdrop{background:#000a}#credText{max-height:56vh;overflow:auto;margin
   #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:52vh;gap:5px;padding-bottom:env(safe-area-inset-bottom)}
   .fold{display:block}.panel.head{order:-1;padding:9px 13px}
   #tools{display:flex;overflow-x:auto;scrollbar-width:none;margin-bottom:9px;padding-bottom:3px;touch-action:pan-x}#tools button{flex:0 0 44px;height:44px}
-  #side.small #pPaint,#side.small #pLight,#side.small #pMore,#side.small .out{display:none}
+  #side.small #pPlace,#side.small #pPaint,#side.small #pLight,#side.small #pMore,#side.small .out{display:none}
   .panel.out .row{margin-bottom:6px}
   #place{top:auto;bottom:auto;top:58px;right:10px}#place button{height:36px}
   #hint{left:50%;top:10px;bottom:auto;max-width:92vw}#hint .keys{display:none}
 }
 body[data-ui=light] .panel-title #toolName,body[data-ui=light] #credText a,body[data-ui=light] .key[aria-pressed=true],body[data-ui=light] .lcd{color:#0c7a3a}
+#where{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px}#where button{justify-content:center}#pPlace .opt{margin:0}
+#shade{position:fixed;inset:0;background:#0b0b0c;opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}body.moving #shade{opacity:1;pointer-events:auto}
 #skin button{padding:0 5px;gap:3px}

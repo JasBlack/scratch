@@ -10,9 +10,14 @@ export class Sound {
     try { this.meta = await (await fetch('assets/audio/audio.json')).json(); } catch (e) { this.meta = {}; }
     const get = async f => { try { return await this.ctx.decodeAudioData(await (await fetch('assets/audio/' + f)).arrayBuffer()); } catch (e) { return null; } };
     await Promise.all(Object.entries(this.meta).map(async ([k, m]) => { this.buf[k] = (await Promise.all((m.files || [m.file]).map(get))).filter(Boolean); }));
-    this.ambience();
+    this.buf.glass = [0, 1, 2].map(() => this.glass()); this.ambience();
   }
-  ambience() { if (this.buf.street_ambience?.length) this.set('street_ambience', .16, 1); }
+  ambience() { if (this.buf.street_ambience?.length) { this.set('street_ambience', this.near?.[0] ?? .16, 1); this.tone('street_ambience', this.near?.[1] ?? 16000); } }
+  // breaking glass, made here: a short crack, then splinters ringing out one after another
+  glass() {
+    const R = this.ctx.sampleRate, n = R * 1.1 | 0, b = this.ctx.createBuffer(1, n, R), d = b.getChannelData(0), r = Math.random; for (let i = 0; i < R * .03; i++) d[i] += (r() * 2 - 1) * Math.exp(-i / R * 160) * .8;
+    for (let k = 0; k < 46; k++) { const t0 = k < 9 ? r() * .012 : r() ** 1.8 * .7, f = 1900 + r() ** 1.4 * 8200, g = (k < 9 ? .16 : .07) * (.4 + r()), q = 28 + r() * 70, ph = r() * 6.28, s = t0 * R | 0; for (let i = s; i < n; i++) { const t = (i - s) / R, e = Math.exp(-t * q); if (e < .002) break; d[i] += Math.sin(6.2832 * f * t + ph) * e * g; } } return b;
+  }
   // keep a loop at this level; call every frame, 0 lets it fade
   set(name, gain, rate = 1, tc = .06) {
     if (!this.ctx || !this.buf[name]?.length) return; let l = this.loops[name]; const t = this.ctx.currentTime;
