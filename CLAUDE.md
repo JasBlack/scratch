@@ -7,10 +7,12 @@ Part of the JAS.BLACK tool family. Static site, no build, no dependencies to ins
 - `js/tools.js` the 18 tools: what each one does to the wall
 - `js/wall.js` the wall material: parallax, broken edges, cracks, brick
 - `js/carve.js`, `js/carve.glsl.js` sculptures: `Solid` is one shape, `Bricks` the shared memory for what was cut away. `Solid` takes the same `op()` calls as `Sim`, on a flat chart laid over the spot being worked (`chart`, `lay`), so tools need not know which one they cut
-- `js/marble.js` draws a sculpture: marches each view ray through the solid
+- `js/marble.js` draws a sculpture: marches each view ray through the solid. Where several coats share a pixel, every 2nd, 4th or 8th one stands for its neighbours (`gBand`). `uFull` says how full each coarse cell is, for the shade in hollows
 - `js/shapes.js`, `js/shape.worker.js`, `js/field.js`, `js/forms.js` the five shapes and 3D models turned into a distance in mm at every voxel. `js/stands.js` which of them float where
 - `js/layers.js`, `js/bc1.worker.js` photos packed into one compressed texture array
 - `js/hand.js`, `js/grip.js`, `js/held.js`, `js/sleeve.js` the hand, how it grips, what it holds
+- `js/arm.js` how the hand and arm reach a spot without going through anything: `find` picks how far the hand turns, leans and holds off, `chain` lets elbow and shoulder give way. Per tool freedom is in `FREE`
+- After a cut, `Solid.settle` reads the shape back and `crumble` drops whatever is no longer attached. The brick store doubles when it runs low (`grow`); a cut that does not fit is refused whole, never half made
 - `js/places.js` the five places: building, light, things in them (`PLACES`)
 - `js/gallery.js` the gallery's surfaces and mirror floor. The room is `assets/models/gallery.glb`, its daylight is baked (`assets/tex/gallery_light.webp`, vertices, `assets/env/gallery.hdr`), so moving a wall there means baking again
 - `js/body.js` damage on anything that is not the painted wall: scratches, dents, burns, paint, broken glass (`STUFF` is what a thing is made of)
