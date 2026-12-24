@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scratch - JAS.BLACK</title>
+<meta name="claude:search" content="Scratch is a browser game-like tool: a street wall with a hundred coats of real graffiti photos that you scrape, sand, peel, hammer and burn through with a 3D hand and tools. You can add your own photos as the top layers and save a picture or a video. Dark hardware-console look with a full-screen 3D wall.">
+<meta name="description" content="Scrape through a hundred layers of real graffiti with a key, a sander or your nails.">
+<meta name="theme-color" content="#121314">
+<link rel="canonical" href="https://scratch.jas.black/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Scratch">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JAS.BLACK">
+<meta property="og:title" content="Scratch - JAS.BLACK">
+<meta property="og:description" content="Scrape through a hundred layers of real graffiti with a key, a sander or your nails.">
+<meta property="og:url" content="https://scratch.jas.black/">
+<meta property="og:image" content="https://scratch.jas.black/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A graffiti wall sanded and chipped through dozens of layers of paint">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scratch - JAS.BLACK">
+<meta name="twitter:description" content="Scrape through a hundred layers of real graffiti with a key, a sander or your nails.">
+<meta name="twitter:image" content="https://scratch.jas.black/og.jpg">
+<link rel="stylesheet" href="css/family.css">
+<link rel="stylesheet" href="css/scratch.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body data-ui="dark" data-tool="scratch" data-version="1.0.0">
+<canvas id="view" aria-label="The wall. Drag to scratch it."></canvas>
+<div id="vig"></div>
+
+<div id="boot" class="hero-title"><span class="brand">SCRATCH</span><span class="tagline" id="bootText">building the wall</span><i class="bar"><b id="bootBar"></b></i></div>
+
+<aside class="column" id="side">
+  <section class="panel head">
+    <div class="brandbox"><span class="brand">SCRATCH</span><span class="brand-ver"></span></div>
+    <div class="status"><span><i class="led" id="ledPaint"></i><em id="paintText">paint</em></span><span><i class="led rec" id="ledRec"></i>rec</span></div>
+    <button type="button" class="fold" id="foldAll" aria-label="Hide or show the panels" title="Hide or show the panels">▾</button>
+  </section>
+  <section class="panel" id="pTools"><div class="panel-title"><b>tools</b><span id="toolName"></span></div>
+    <div id="tools" role="group" aria-label="Tools"></div>
+    <div id="colours" hidden></div>
+    <label class="control"><span class="control-top"><span>size</span><output id="sizeVal"></output></span><input type="range" id="size" min="0" max="1" step="0.001"></label>
+    <label class="control"><span class="control-top"><span id="powName">force</span><output id="powVal"></output></span><input type="range" id="pow" min="0" max="1" step="0.001"></label>
+  </section>
+  <section class="panel" id="pPaint"><div class="panel-title"><b>paint</b><span>your photos stay on this computer</span></div>
+    <button type="button" class="key wide" id="add">+ add your photos</button><input type="file" id="file" accept="image/*" multiple hidden>
+    <div id="strip" aria-label="Coats of paint, newest first"></div>
+    <div class="row"><button type="button" class="key" id="onlyMine" aria-pressed="false" hidden>only mine</button><button type="button" class="key" id="shuffle">shuffle</button></div>
+    <label class="control"><span class="control-top"><span>paint thickness</span><output id="thickVal"></output></span><input type="range" id="thick" min="0.2" max="1.2" step="0.05"></label>
+  </section>
+  <section class="panel shut" id="pLight"><button type="button" class="panel-title"><b>light</b><span>▸</span></button>
+    <div class="body"><label class="control"><span class="control-top"><span>sun from</span><output id="azVal"></output></span><input type="range" id="az" min="-180" max="180" step="1"></label>
+    <label class="control"><span class="control-top"><span>sun height off the wall</span><output id="elVal"></output></span><input type="range" id="el" min="8" max="80" step="1"></label></div>
+  </section>
+  <section class="panel shut" id="pMore"><button type="button" class="panel-title"><b>more</b><span>▸</span></button>
+    <div class="body"><div class="opt"><span>hand</span><div class="seg" id="skin"></div></div>
+    <div class="opt"><span>detail</span><div class="seg" id="quality"><button type="button" data-q="light">light</button><button type="button" data-q="high">high</button><button type="button" data-q="ultra">ultra</button></div></div>
+    <div class="row"><button type="button" class="key" id="mute" aria-pressed="false">sound on</button><button type="button" class="key" id="full">⛶ full screen</button></div>
+    <div class="row"><button type="button" class="key" data-action="theme">◐ light / dark</button><button type="button" class="key" id="credits">credits</button></div></div>
+  </section>
+  <section class="panel out">
+    <div class="row"><button type="button" class="key" id="undo" title="Undo the last stroke (Z)">↶ undo</button><button type="button" class="key" id="fresh" title="Paint a new wall (R)">new wall</button><button type="button" class="key" id="save" title="Save a picture (S)">save ↓</button></div>
+    <button type="button" class="key ink wide" id="record" title="Record a video (V)"><span class="dot"></span><span id="recText">record</span></button>
+    <div class="lcd"><span id="lcd">coat 1 of 100</span><span id="lcd2"></span></div>
+  </section>
+</aside>
+<div id="place" class="seg" hidden><button type="button" data-p="wall" aria-pressed="true">wall</button><button type="button" data-p="van" aria-pressed="false">van</button></div>
+<div id="hint"></div>
+<dialog id="dlg"><div class="panel-title"><b>credits</b></div><div id="credText"></div><button type="button" class="key" id="dlgClose">close</button></dialog>
+<div id="drop">drop to paint these on top</div>
+<script src="js/family.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

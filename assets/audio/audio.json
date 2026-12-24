@@ -1,0 +1,208 @@
+{
+ "scrape_metal": {
+  "file": "scrape_metal.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 3.27,
+  "title": "Steel_Disk_Scraping_Concrete_2.wav; Steel_Disk_Scrape_3.wav; Steel_Disk_Scrape_2.wav",
+  "author": "mickyman5000",
+  "license": "CC0",
+  "source": "https://freesound.org/s/340608/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/340606/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/340605/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "scratch_key": {
+  "file": "scratch_key.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 3.9,
+  "title": "metallicscratching.wav",
+  "author": "payattention",
+  "license": "CC0",
+  "source": "https://freesound.org/s/81193/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "sander": {
+  "file": "sander.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 2.2,
+  "title": "Electric power sander 02",
+  "author": "Jagadamba",
+  "license": "CC-BY 3.0",
+  "source": "https://freesound.org/s/258049/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "grinder": {
+  "file": "grinder.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 2.52,
+  "title": "Angle grinder - Fein 230mm - Stop 1 time; Angle grinder - Milwaukee 125mm - Stop 1 time",
+  "author": "ldezem",
+  "license": "CC0",
+  "source": "https://freesound.org/s/386092/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/386084/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "wire_brush": {
+  "file": "wire_brush.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 3.349977,
+  "title": "Sanding on the car",
+  "author": "varastad",
+  "license": "CC0",
+  "source": "https://freesound.org/s/412253/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "heat_gun": {
+  "file": "heat_gun.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 4.15,
+  "title": "Hairdryer",
+  "author": "organicmanpl",
+  "license": "CC0",
+  "source": "https://freesound.org/s/405525/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "spray": {
+  "file": "spray.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 4.100023,
+  "title": "MrM_Gas_Steam_Escape.wav",
+  "author": "mrmccormack",
+  "license": "CC0",
+  "source": "https://freesound.org/s/182359/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "water": {
+  "file": "water.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 4.15,
+  "title": "Shower Head 1 Run Stop.wav",
+  "author": "clgood",
+  "license": "CC0",
+  "source": "https://freesound.org/s/421519/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "torch": {
+  "file": "torch.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 4.15,
+  "title": "Gas Torch Burn",
+  "author": "OfItAll",
+  "license": "CC0",
+  "source": "https://freesound.org/s/244230/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "peel_loop": {
+  "file": "peel_loop.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 1.45,
+  "title": "masking tape_pull and tear_long.wav",
+  "author": "ekfink",
+  "license": "CC0",
+  "source": "https://freesound.org/s/235502/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "street_ambience": {
+  "file": "street_ambience.mp3",
+  "loop": true,
+  "loopStart": 0.15,
+  "loopEnd": 16.15,
+  "title": "traffic.wav; Birds 3 (city park)",
+  "author": "jjjeahh; giddster",
+  "license": "CC0",
+  "source": "https://freesound.org/s/319184/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/387964/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "hammer_wall": {
+  "files": [
+   "hammer_wall_1.mp3",
+   "hammer_wall_2.mp3",
+   "hammer_wall_3.mp3"
+  ],
+  "loop": false,
+  "title": "Work indoor demolition:destruction impact cement:concrete, 1m perspective, falling remains of wall, Hammer, stereo XY.wav",
+  "author": "gaby7129",
+  "license": "CC-BY 3.0",
+  "source": "https://freesound.org/s/238764/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "chisel_tap": {
+  "files": [
+   "chisel_tap_1.mp3",
+   "chisel_tap_2.mp3",
+   "chisel_tap_3.mp3"
+  ],
+  "loop": false,
+  "title": "hammer_16strikes.flac",
+  "author": "ignotus",
+  "license": "CC-BY 3.0",
+  "source": "https://freesound.org/s/84416/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "crack": {
+  "files": [
+   "crack_1.mp3",
+   "crack_2.mp3",
+   "crack_3.mp3"
+  ],
+  "loop": false,
+  "title": "Crack_uni.wav; splitting an old tree trunk, close up, one single crack, H6.wav; stonecrushing",
+  "author": "Markozz; Bini_trns; rucisko",
+  "license": "CC0",
+  "source": "https://freesound.org/s/334393/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/354104/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/164747/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "chip_fall": {
+  "files": [
+   "chip_fall_1.mp3",
+   "chip_fall_2.mp3",
+   "chip_fall_3.mp3"
+  ],
+  "loop": false,
+  "title": "Stone dropping to ground_northern87",
+  "author": "northern87",
+  "license": "CC0",
+  "source": "https://freesound.org/s/369981/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "peel": {
+  "files": [
+   "peel_1.mp3",
+   "peel_2.mp3",
+   "peel_3.mp3"
+  ],
+  "loop": false,
+  "title": "tearing paper4.wav; Ripping/Tearing Paper; masking tape_pull and tear_short.wav",
+  "author": "keweldog; junkfood2121; ekfink",
+  "license": "CC0",
+  "source": "https://freesound.org/s/181773/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/317396/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/235501/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "coin": {
+  "files": [
+   "coin_1.mp3",
+   "coin_2.mp3",
+   "coin_3.mp3"
+  ],
+  "loop": false,
+  "title": "Natural Metal Coin Sound 3.wav; Natural Metal Coin Sound 1.wav; Coin on coins_01.wav",
+  "author": "shnur_; Adam_N",
+  "license": "CC0",
+  "source": "https://freesound.org/s/400113/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/400115/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/349277/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "metal_hit": {
+  "files": [
+   "metal_hit_1.mp3",
+   "metal_hit_2.mp3",
+   "metal_hit_3.mp3"
+  ],
+  "loop": false,
+  "title": "Steel_Disk_Bang_Multiple.wav",
+  "author": "mickyman5000",
+  "license": "CC0",
+  "source": "https://freesound.org/s/340583/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ },
+ "tool_pickup": {
+  "files": [
+   "tool_pickup_1.mp3",
+   "tool_pickup_2.mp3",
+   "tool_pickup_3.mp3"
+  ],
+  "loop": false,
+  "title": "Metal tools pliers handling and dropping; METAL SFX & FOLEY, light metal tap with reverb (empty canister hit with a coin).wav",
+  "author": "jorickhoofd; Alexbuk",
+  "license": "CC-BY 3.0; CC0",
+  "source": "https://freesound.org/s/160076/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k); https://freesound.org/s/392070/ (via FSD50K, huggingface.co/datasets/Fhrozen/FSD50k)"
+ }
+}
