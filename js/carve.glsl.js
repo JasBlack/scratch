@@ -35,7 +35,7 @@ export const LEFT_F = `#version 300 es
 precision highp float; precision highp int; precision highp sampler3D; flat in ivec3 vDst,vSrc; uniform sampler3D uFrom; uniform float uVox; out vec4 o;
 void main(){ float lo=1e9,hi=-1e9; for(int z=0;z<16;z+=3)for(int y=0;y<16;y+=3)for(int x=0;x<16;x+=3){ float v=texelFetch(uFrom,vSrc*16+ivec3(x,y,z),0).r; lo=min(lo,v); hi=max(hi,v); } o=vec4(lo>uVox*2.6?1.:0.,hi>-uVox*2.6?1.:0.,0.,1.); }`;
 
-const OPU = `uniform int uMode,uShape,uGone; uniform vec3 uA,uB,uUp,uXx,uYy; uniform vec2 uB2,uDir; uniform float uRad,uPow,uFlake,uSeed,uLen,uDepth,uTine,uSoft,uStone; uniform sampler3D uWas; uniform vec4 uCol,uMaskBox; uniform sampler2D uMask;
+const OPU = `uniform int uMode,uShape,uGone; uniform vec3 uA,uB,uUp,uXx,uYy; uniform vec2 uB2,uDir; uniform float uRad,uPow,uFlake,uSeed,uLen,uDepth,uTine,uSoft,uStone; uniform sampler3D uWas; uniform vec4 uCol,uMaskBox; uniform sampler2D uMask; uniform sampler3D uGoing; uniform vec3 uGoLo,uGoBox;
 flat VARY vec4 vH; // height of the real surface over a and b, over the middle of a pad, and how deep in the paint it is
 flat VARY vec3 vG;
 `;
@@ -57,6 +57,7 @@ float foot(vec2 P,vec2 A2){ vec2 e=uB2-A2;
 
 // how far inside this tool's cut a point is, in mm
 float opCut(vec3 p,float fb,float d){
+  if(uMode==12){ vec3 g=(p-uGoLo)/uGoBox; if(any(lessThan(g,vec3(0.)))||any(greaterThan(g,vec3(1.)))) return -99.; return texture(uGoing,g).r+(vn3(p*.42)-.5)*2.4+(vn3(p*1.1)-.5)*.8; }                    // loose pieces that break off
   vec3 q; float t; float w=path(p,q,t),h=dot(q,uUp)-mix(vH.x,vH.y,t); vec2 P=uB2+vec2(dot(p-uB,uXx),dot(p-uB,uYy)),A2=uB2+vec2(dot(uA-uB,uXx),dot(uA-uB,uYy)),n2=vec2(-uDir.y,uDir.x);
   float z=max(0.,dep(p,d)-max(d,0.)+fb),sb=uN-z/uT,far=min(h+uRad*.7+9.,uRad+12.-h); bool stone=vH.w>uN*uT;          // sb: the coat that lay open here before this pass
   if(uMode==0){
@@ -86,6 +87,11 @@ export const OP_F = K => `#version 300 es
 precision highp float; precision highp int; ${FIELD}${OPU.replace(/VARY/g, 'in')}uniform int uPart; ${outs(K)}${OPF}
 float at(int k){ ivec3 i=ivec3(ivec2(gl_FragCoord.xy)-vDst.xy*16,uPart*${K}+k); vec3 p=uLo+(vG*14.+vec3(i)-.5)*uVox; float d=d0(p),b=max(d,texelFetch(uWas,vDst*16+i,0).r); return clamp(opCut(p,b,d),-40.,40.); }
 void main(){ ${each(K, i => `vec4(at(${i}))`)} }`;
+// the real shape read back coarsely: how far inside a cut the middle of a cell is, and the most solid spot in it. Two cells in a pixel
+export const PROBE_F = `#version 300 es
+precision highp float; precision highp int; ${FIELD} flat in ivec3 vDst,vSrc; uniform ivec3 uFirst,uMany; uniform int uTiles; uniform float uCell; uniform vec3 uHalf; out vec4 o;
+vec2 cell(ivec3 c){ if(c.z>=uFirst.z+uMany.z) return vec2(-99.,99.); vec3 p=(vec3(c)+.5-uHalf)*uCell; float a=99.; for(int z=-1;z<2;z++)for(int y=-1;y<2;y++)for(int x=-1;x<2;x++) a=min(a,solid(p+vec3(x,y,z)*uCell*.34)); return vec2(cutIn(uCut,p),a); }
+void main(){ ivec2 q=ivec2(gl_FragCoord.xy); int t=q.x/uMany.x+q.y/uMany.y*uTiles; ivec3 c=uFirst+ivec3(q.x%uMany.x,q.y%uMany.y,t*2); o=vec4(cell(c),cell(c+ivec3(0,0,1))); }`;
 // what a pass leaves on the surface: 0 paint (colour, cover), 1 burnt, wet, sanded
 export const MARK_F = K => `#version 300 es
 precision highp float; precision highp int; ${FIELD}${OPU.replace(/VARY/g, 'in')}uniform int uPart,uSet; ${outs(K)}${OPF}
