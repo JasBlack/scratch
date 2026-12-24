@@ -15,7 +15,8 @@ Part of the JAS.BLACK tool family. Static site, no build, no dependencies to ins
 - After a cut, `Solid.settle` reads the shape back and `crumble` drops whatever is no longer attached. The brick store doubles when it runs low (`grow`); a cut that does not fit is refused whole, never half made
 - `js/places.js` the five places: building, light, things in them (`PLACES`)
 - `js/gallery.js` the gallery's surfaces and mirror floor. The room is `assets/models/gallery.glb`, its daylight is baked (`assets/tex/gallery_light.webp`, vertices, `assets/env/gallery.hdr`), so moving a wall there means baking again
-- `js/body.js` damage on anything that is not the painted wall: scratches, dents, burns, paint, broken glass (`STUFF` is what a thing is made of)
+- `js/body.js` damage on anything that is not the painted wall: scratches, dents, burns, paint, water, broken glass, kept in maps projected flat onto its front, undo by changed rectangles. `Body.under(p)` says what is under the tip
+- `js/stuff.js` what things are made of: `STUFF` the materials, `MADE` which part of which model is which (a rule in GLSL where one mesh has several), `LOOK` how each family breaks, in the shader. `js/touch.js` what every tool does to each family: marks, crumbs, sound, jolt
 - `js/debris.js`, `js/peel.js` flakes, dust, sparks, peeled sheets
 - `js/ui.js`, `js/audio.js` panels, sounds
 - `js/record.js`, `js/tap.worklet.js` video. Live, only what you do is logged and the sound kept; on stop the state goes back to the start and the take is replayed in steps of 1/60 s, every one drawn and encoded. `A.take` in `js/main.js` is the snapshot and the replay
