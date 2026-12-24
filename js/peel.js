@@ -35,7 +35,7 @@ export class Peel {
     const step = Math.min(pull * .55, 1400 * dt), tx = dx / D, ty = dy / D, k = clamp(step / 24, .05, .6);
     let ux = c.dir[0] * (1 - k) + tx * k, uy = c.dir[1] * (1 - k) + ty * k; if (c.L < 14) { ux = tx; uy = ty; } const l = Math.hypot(ux, uy) || 1; c.dir = [ux / l, uy / l];
     const a = [...c.f], b = [a[0] + c.dir[0] * step, a[1] + c.dir[1] * step]; c.f = b; c.L += step; c.path.push(b); c.len.push(c.L);
-    return { a, b, dir: c.dir, w: c.w, seed: c.seed, done: c.L > c.breakAt || b[0] < -20 || b[1] < -20 || b[0] > MM_W + 20 || b[1] > MM_H + 20 };
+    return { a, b, dir: c.dir, w: c.w, seed: c.seed, done: c.L > c.breakAt || !c.put && (b[0] < -20 || b[1] < -20 || b[0] > MM_W + 20 || b[1] > MM_H + 20) };
   }
   at(s) { const c = this.cur, L = c.len; let i = c.hintI || 0; if (L[i] > s) i = 0; while (i < L.length - 2 && L[i + 1] < s) i++; c.hintI = i; const t = L.length > 1 ? clamp((s - L[i]) / (L[i + 1] - L[i] || 1), 0, 1) : 0, a = c.path[i], b = c.path[Math.min(i + 1, L.length - 1)]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
   shape(depthMM, time) {
@@ -53,8 +53,8 @@ export class Peel {
       for (let i = 0; i <= NX; i++) {
         const u = i / NX * 2 - 1, sg = u < 0 ? 0 : 1, s = c.L - d, ww = c.w * taper * (1 + .22 * (noise(s * .05 + c.seed, sg + 1) - .5) * 2 + .1 * (noise(s * .31, sg + 3) - .5)), o = (j * (NX + 1) + i), e = u * ww, cup = u * u * Math.min(6, c.w * .1) * Math.min(1, d / arc);
         const wx = x + n[0] * e, wy = y + n[1] * e, wz = z + cup + (noise(s * .1 + u * 3, 9) - .5) * 1.6;
-        toWorld(this._v, wx, wy, wz); P[o * 3] = this._v.x; P[o * 3 + 1] = this._v.y; P[o * 3 + 2] = this._v.z;
-        UV[o * 2] = (src[0] + n[0] * e) / MM_W; UV[o * 2 + 1] = (src[1] + n[1] * e) / MM_H;
+        if (c.put) c.put(this._v, wx, wy, wz); else toWorld(this._v, wx, wy, wz); P[o * 3] = this._v.x; P[o * 3 + 1] = this._v.y; P[o * 3 + 2] = this._v.z;
+        const U = src[0] + n[0] * e, W = src[1] + n[1] * e; if (c.uv) { const q = c.uv([U, W]); UV[o * 2] = q[0]; UV[o * 2 + 1] = q[1]; } else { UV[o * 2] = U / MM_W; UV[o * 2 + 1] = W / MM_H; }
       }
     }
     g.attributes.position.needsUpdate = g.attributes.uv.needsUpdate = true; g.computeVertexNormals();

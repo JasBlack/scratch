@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scratch - JAS.BLACK</title>
-<meta name="claude:search" content="Scratch is a browser game-like tool: a street wall with a hundred coats of real graffiti photos that you scrape, sand, peel, hammer and burn through with a 3D hand and tools. You can add your own photos as the top layers and save a picture or a video. Dark hardware-console look with a full-screen 3D wall.">
+<meta name="claude:search" content="Scratch is a browser game-like tool: a street wall with a hundred coats of real graffiti photos that you scrape, sand, peel, hammer and burn through with a 3D hand and tools. Floating sculptures with the same coats of paint over marble can be carved in 3D, you can add your own 3D model, and you walk around with WASD or the arrow keys. You can add your own photos as the top layers and save a picture or a video. Dark hardware-console look with a full-screen 3D wall.">
 <meta name="description" content="Scrape through a hundred layers of real graffiti with a key, a sander or your nails.">
 <meta name="theme-color" content="#121314">
 <link rel="canonical" href="https://scratch.jas.black/">
@@ -58,6 +58,10 @@
     <div class="seg two" id="where" role="group" aria-label="Place"></div>
     <div class="opt"><span>wall</span><div class="seg" id="wallSize"><button type="button" data-s="small">1.9 m</button><button type="button" data-s="full">3.8 m</button><button type="button" data-s="mural">5.8 m</button></div></div>
   </section>
+  <section class="panel" id="pShapes"><div class="panel-title"><b>sculptures</b><span>marble under the paint</span></div>
+    <div class="seg two" id="shapes" role="group" aria-label="Sculptures"></div>
+    <button type="button" class="key wide" id="addModel">+ add your 3D model</button><input type="file" id="modelFile" accept=".glb,.gltf,.obj,.stl,.ply,.fbx,.bin,.mtl" multiple hidden>
+  </section>
   <section class="panel shut" id="pLight"><button type="button" class="panel-title"><b>light</b><span>▸</span></button>
     <div class="body"><label class="control"><span class="control-top"><span id="azName">sun from</span><output id="azVal"></output></span><input type="range" id="az" min="-180" max="180" step="1"></label>
     <label class="control"><span class="control-top"><span id="elName">sun height off the wall</span><output id="elVal"></output></span><input type="range" id="el" min="8" max="80" step="1"></label></div>
@@ -69,7 +73,7 @@
     <div class="row"><button type="button" class="key" data-action="theme">◐ light / dark</button><button type="button" class="key" id="credits">credits</button></div></div>
   </section>
   <section class="panel out">
-    <div class="row"><button type="button" class="key" id="undo" title="Undo the last stroke (Z)">↶ undo</button><button type="button" class="key" id="fresh" title="Paint a new wall (R)">new wall</button><button type="button" class="key" id="save" title="Save a picture (S)">save ↓</button></div>
+    <div class="row"><button type="button" class="key" id="undo" title="Undo the last stroke (Z)">↶ undo</button><button type="button" class="key" id="fresh" title="Paint a new wall (R)">new wall</button><button type="button" class="key" id="save" title="Save a picture (I)">save ↓</button></div>
     <button type="button" class="key ink wide" id="record" title="Record a video (V)"><span class="dot"></span><span id="recText">record</span></button>
     <div class="lcd"><span id="lcd">coat 1 of 100</span><span id="lcd2"></span></div>
   </section>
@@ -78,7 +82,7 @@
 <div id="shade"></div>
 <div id="hint"></div>
 <dialog id="dlg"><div class="panel-title"><b>credits</b></div><div id="credText"></div><button type="button" class="key" id="dlgClose">close</button></dialog>
-<div id="drop">drop to paint these on top</div>
+<div id="drop">drop photos to paint them on, or a 3D model to carve</div>
 <script src="js/family.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>

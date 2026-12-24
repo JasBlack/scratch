@@ -6,9 +6,12 @@ Part of the JAS.BLACK tool family. Static site, no build, no dependencies to ins
 - `js/sim.js` the wall on the GPU: height in mm and the coat number at every point, undo tiles
 - `js/tools.js` the 18 tools: what each one does to the wall
 - `js/wall.js` the wall material: parallax, broken edges, cracks, brick
+- `js/carve.js`, `js/carve.glsl.js` sculptures: `Solid` is one shape, `Bricks` the shared memory for what was cut away. `Solid` takes the same `op()` calls as `Sim`, on a flat chart laid over the spot being worked (`chart`, `lay`), so tools need not know which one they cut
+- `js/marble.js` draws a sculpture: marches each view ray through the solid
+- `js/shapes.js`, `js/shape.worker.js`, `js/field.js`, `js/forms.js` the five shapes and 3D models turned into a distance in mm at every voxel. `js/stands.js` which of them float where
 - `js/layers.js`, `js/bc1.worker.js` photos packed into one compressed texture array
 - `js/hand.js`, `js/grip.js`, `js/held.js`, `js/sleeve.js` the hand, how it grips, what it holds
-- `js/places.js` the four places: building, light, things in them (`PLACES`)
+- `js/places.js` the five places: building, light, things in them (`PLACES`)
 - `js/body.js` damage on anything that is not the painted wall: scratches, dents, burns, paint, broken glass (`STUFF` is what a thing is made of)
 - `js/debris.js`, `js/peel.js` flakes, dust, sparks, peeled sheets
 - `js/ui.js`, `js/audio.js` panels, sounds
@@ -20,6 +23,7 @@ Rules
 - A grip in `js/held.js` is where the handle lies in the hand (`dir`, `x`, `c`, `at`) and where each finger goes (`fingers`, `thumb`). `js/grip.js` presses the tool out of the palm and closes the fingers on the real surface, so check it by looking, from the side too. `to2` is where a finger goes when it presses a trigger or nozzle, `bore` is where the spray comes out.
 - `c.surface()` is a frame or two old and only knows the wall round the hand. Depth that matters is measured in the shader.
 - `css/family.css` and `js/family.js` come from the family kit. Change them there, not here.
+- A place has `stands` (where sculptures float), `walk` (how far you may go) and `all` (look round freely). `on.vol` means the hand is on a sculpture: positions there are 2D on its chart, `on.world(on.lay(p))` puts them in the room.
 - Plain words in the interface. No em dashes, no emoji, no marketing.
 - Every photo, model and sound needs an entry in its JSON file, or it can't ship.
 - Anything new that changes the picture has to be in the take: in `A.take.hold()` and `back()` if it is state, a `A.rec?.note()` if it is something the user does. Use `rnd` for chance and `sim.clock` for time, not `Math.random` and `performance.now()`.

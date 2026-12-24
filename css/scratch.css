@@ -63,7 +63,7 @@ dialog::backdrop{background:#000a}#credText{max-height:56vh;overflow:auto;margin
   #hint{left:50%;top:10px;bottom:auto;max-width:92vw}#hint .keys{display:none}
 }
 body[data-ui=light] .panel-title #toolName,body[data-ui=light] #credText a,body[data-ui=light] .key[aria-pressed=true],body[data-ui=light] .lcd{color:#0c7a3a}
-#where{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px}#where button{justify-content:center}#pPlace .opt{margin:0}
+#where,#shapes{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px}#shapes{grid-template-columns:1fr 1fr 1fr}#where button,#shapes button{justify-content:center}#shapes .busy{opacity:.5}#pPlace .opt{margin:0}
 #shade{position:fixed;inset:0;background:#0b0b0c;opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}body.moving #shade{opacity:1;pointer-events:auto}
 #skin button{padding:0 5px;gap:3px}
 body.writing #view,body.writing #side>*,body.writing #place{pointer-events:none}body.writing #record{pointer-events:auto}body.writing #vig{opacity:0}

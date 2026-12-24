@@ -56,8 +56,8 @@ export class Hand {
     const o = this.cur, h = o.h, S = this.solver, tip = a => { const fs = {}; FING.forEach((f, i) => { fs[f] = { ...h.fingers[f], abd: a * [1, .36, -.32, -1][i] }; }); const g = this.grip({ ...h, fingers: fs }), t = FING.map(f => { const M = S.fk(f, [0, 1, 2, 3].map(i => g.q[f + '_' + i])), b = S.b[f + '_3']; return V(0, b.L, 0).applyMatrix4(M[3]); }); return { g, w: t[0].distanceTo(t[3]) * 500 }; };
     o.open = size; let lo = -14, hi = 20, r; const s = tip(5).w > tip(0).w ? 1 : -1; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; r = tip(m * s); if (r.w < size) lo = m; else hi = m; } o.spread = r.w; o.grips = r.g; for (const n in r.g.q) this.want[n] = r.g.q[n];
   }
-  nails() { this.group.updateMatrixWorld(true); const T = this.hold.position, N = this.A.nails ||= [[0, 0], [0, 0], [0, 0], [0, 0]]; FING.forEach((f, i) => { const v = V(0, this.solver.b[f + '_3'].L, 0).applyMatrix4(this.bones[f + '_3'].matrixWorld); N[i] = [(v.x - T.x) * 1000, (v.y - T.y) * 1000, v.z * 1000]; }); }
-  stick(p, t, fn) { const o = HOLD.banger, m = o.stuck(this.A); toWorld(m.position, p[0], p[1], (this.A.hstate.z || 0) + 9); this.scene.add(m); this.stuck.push({ m, t, fn, p }); }
+  nails() { this.group.updateMatrixWorld(true); const F = this.A.hstate.frame, T = this.hold.position, N = this.A.nails ||= [[0, 0], [0, 0], [0, 0], [0, 0]]; FING.forEach((f, i) => { const v = V(0, this.solver.b[f + '_3'].L, 0).applyMatrix4(this.bones[f + '_3'].matrixWorld); if (F) { v.sub(F.p).applyQuaternion(F.q.clone().invert()); N[i] = [v.x * 1000, v.y * 1000, v.z * 1000]; return; } N[i] = [(v.x - T.x) * 1000, (v.y - T.y) * 1000, v.z * 1000]; }); }
+  stick(p, t, fn) { const o = HOLD.banger, m = o.stuck(this.A), F = this.A.hstate.frame; if (F) { m.position.copy(F.p).addScaledVector(F.n, .009); m.quaternion.premultiply(F.q); } else toWorld(m.position, p[0], p[1], (this.A.hstate.z || 0) + 9); this.scene.add(m); this.stuck.push({ m, t, fn, p, on: F && this.A.on() }); }
   update(dt, H, now, view) {
     for (let i = this.stuck.length - 1; i >= 0; i--) { const k = this.stuck[i]; k.t -= dt; k.m.userData.burn?.(k.t, now, this.A); if (k.t <= 0) { this.scene.remove(k.m); this.stuck.splice(i, 1); k.fn(); } }
     if (!this.loaded || !this.cur) return; if (this.cur.id === 'claws' && this.cur.open !== this.A.size()) this.open(this.A.size()); const s = this.s, h = this.cur.h, tool = this.tool, down = H.down, k = s.first ? 1 : 0;
@@ -70,7 +70,7 @@ export class Hand {
     const idle = down ? .25 : 1, bz = down && tool.buzz ? tool.buzz * .0009 : 0, jig = down && tool.shake ? H.spd * tool.shake * .0014 : 0;
     // swing: back, over, hit, rebound
     let sw = 0; if (H.swing > 0) { const x = 1 - H.swing; sw = x < .3 ? -Math.sin(x / .3 * 1.5708) : x < .55 ? -Math.cos((x - .3) / .25 * 1.5708) : Math.sin((x - .55) / .45 * Math.PI) * -.16; }
-    const T = this.hold; toWorld(T.position, H.pos[0], H.pos[1], 0); T.position.z = s.z + s.kick * .012 + s.swap * .10; T.position.y += Math.sin(now * 1.3) * .0022 * idle - s.swap * .16; T.position.x += Math.sin(now * .9 + 1) * .0018 * idle + rnd(-bz - jig, bz + jig); T.position.y += rnd(-bz - jig, bz + jig);
+    const T = this.hold, F = H.frame; if (F) T.position.set(0, 0, 0); else toWorld(T.position, H.pos[0], H.pos[1], 0); T.position.z = s.z + s.kick * .012 + s.swap * .10; T.position.y += Math.sin(now * 1.3) * .0022 * idle - s.swap * .16; T.position.x += Math.sin(now * .9 + 1) * .0018 * idle + rnd(-bz - jig, bz + jig); T.position.y += rnd(-bz - jig, bz + jig);
     s.away = damp(s.away || 0, !down && view.d > 11.5 ? 1 : 0, 5, dt); if (s.away > .001) T.position.add(V(.35, -1.3, .9).multiplyScalar(s.away)); this.group.visible = s.away < .97;
     let P, X; const ti = (h.tilt ?? 40) * Math.PI / 180;
     if (h.out) { P = V(...h.out).normalize(); X = V(1, 0, 0).applyAxisAngle(V(0, 0, 1), (h.roll || 0) * Math.PI / 180); X.addScaledVector(P, -X.dot(P)).normalize(); } else { P = V(Math.sin(face) * Math.sin(ti), -Math.cos(face) * Math.sin(ti), Math.cos(ti)); X = V(Math.cos(face), Math.sin(face), 0); if (h.edge) X.cross(P); }
@@ -78,11 +78,16 @@ export class Hand {
     s.rollNow = Math.atan2(X.y, X.x);
     const Rz = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s.phi), lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.pitch + Math.sin(now * 1.1) * .008 * idle, -s.roll + Math.sin(now * .7) * .008 * idle, 0)), Q1 = lean.multiply(Rz).multiply(Q);
     { const n = V(0, 0, 1).applyQuaternion(Q1), nz = Math.max(.35, n.z), k = off > 0 ? (T.position.z - (H.z || 0) / 1000) / nz : -(this.cur.ball || 0); T.position.x += n.x * k; T.position.y += n.y * k; }
-    T.quaternion.copy(Q1); if (sw) { const pv = V(0, -.46, .10).applyQuaternion(Q1), sq = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(Q1), -sw * .62); T.position.add(pv).sub(pv.applyQuaternion(sq)); T.quaternion.premultiply(sq); } T.updateMatrixWorld(true); this.cur.live?.(H, now, dt, this.A, tool);
+    T.quaternion.copy(Q1); if (sw) { const pv = V(0, -.46, .10).applyQuaternion(Q1), sq = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(Q1), -sw * .62); T.position.add(pv).sub(pv.applyQuaternion(sq)); T.quaternion.premultiply(sq); }
+    if (F) { const q = s.fq = !s.fq || k ? F.q.clone() : s.fq.clone().slerp(F.q, 1 - Math.exp(-dt * 13)); T.position.applyQuaternion(q).add(F.p); T.quaternion.premultiply(q); } else s.fq = null; // everything above was worked out against a flat wall
+    if (s.on !== !!F) { if (s.lp && !k) { s.jp = s.lp.clone().sub(T.position); s.jq = s.lq.clone().multiply(T.quaternion.clone().invert()); } s.on = !!F; } // from one surface to the other in one move
+    if (s.jp) { const e = Math.exp(-dt * 9); s.jp = s.jp.clone().multiplyScalar(e); s.jq = s.jq.clone().slerp(new THREE.Quaternion(), 1 - e); T.position.add(s.jp); T.quaternion.premultiply(s.jq); if (s.jp.length() < 2e-4) s.jp = s.jq = null; } s.lp = T.position.clone(); s.lq = T.quaternion.clone();
+    T.updateMatrixWorld(true); this.cur.live?.(H, now, dt, this.A, tool);
     // hand from tool, forearm from elbow
     const HW = T.matrixWorld.clone().multiply(this.cur.grips.M), W = V(), HQ = new THREE.Quaternion(), sc = V(); HW.decompose(W, HQ, sc);
-    const on = this.A.on?.(), over = on && on.flat === undefined ? on.box.max.z + .4 : -9; // the arm reaches over a thing, not through it
-    const hh = Math.tan(this.A.cam.fov * Math.PI / 360) * view.d, St = V(view.x + (W.x - view.x) * .55 + .20 + .1 * view.d, Math.min(view.y - hh - .1, W.y - .42), Math.max((view.z || 0) + Math.min(view.d * .42, .9), over));  if (k) s.S.copy(St); s.S.lerp(St, 1 - Math.exp(-dt * 5));
+    const on = this.A.on?.(), over = on && !on.vol && on.flat === undefined ? on.box.max.z + .4 : -9; // the arm reaches over a thing, not through it
+    const hh = Math.tan(this.A.cam.fov * Math.PI / 360) * view.d, St = V(view.x + (W.x - view.x) * .55 + .20 + .1 * view.d, Math.min(view.y - hh - .1, W.y - .42), Math.max((view.z || 0) + Math.min(view.d * .42, .9), over)); if (F || Math.abs(view.yaw) > 1.3) { const c = Math.cos(view.yaw), n = Math.sin(view.yaw), x = W.x - view.x, z = W.z - view.z, a = x * c - z * n, b = x * n + z * c, X = a * .55 + .2 + .1 * view.d, Z = Math.max(Math.min(view.d * .42, .9), b + .22); St.x = view.x + X * c + Z * n; St.z = view.z - X * n + Z * c; } // the arm comes from where you stand
+     if (k) s.S.copy(St); s.S.lerp(St, 1 - Math.exp(-dt * 5));
     const back = V(0, -1, 0).applyQuaternion(HQ), want = V().subVectors(s.S, W).normalize(); const ang = back.angleTo(want), lim = h.wrist ?? .75, dirA = ang <= 1e-3 ? want : back.clone().applyAxisAngle(V().crossVectors(back, want).normalize(), Math.min(ang * .82, lim));
     const FQ = new THREE.Quaternion().setFromUnitVectors(back, dirA).multiply(HQ), f = this.bones.forearm, hb = this.bones.hand;
     // put the wrist joint exactly where the hand wants it

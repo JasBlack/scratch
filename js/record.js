@@ -20,7 +20,7 @@ export function setupRecord(A, { say, saveFile, btn, text, led }) {
     fresh: t => t - R.t0 > R.path.at(-1).t + 3,
     path(t, p) { R.path.push({ ...p, t: Math.max(R.path.at(-1)?.t || 0, t - R.t0) }); R.moved = true; },
     // once a live frame: where the view is heading, and where the hand rests when the pointer said nothing
-    frame(t) { if (R?.is !== 'live' || t <= R.t0) return; look(t - R.t0); const h = A.take.here(), l = R.path.at(-1); if (!R.moved || h.x !== l.x || h.y !== l.y || h.on !== l.on) rec.path(t, h); R.moved = false; kit(); label(`stop · ${Math.floor((t - R.t0) / 1000)}s`); if (t - R.t0 > MAX * 1000) stop(); },
+    frame(t) { if (R?.is !== 'live' || t <= R.t0) return; look(t - R.t0); const h = A.take.here(), l = R.path.at(-1); if (!R.moved || h.x !== l.x || h.y !== l.y || h.on !== l.on || h.w && l.w && h.w.distanceTo(l.w) > .01) rec.path(t, h); R.moved = false; kit(); label(`stop · ${Math.floor((t - R.t0) / 1000)}s`); if (t - R.t0 > MAX * 1000) stop(); },
   };
   const look = t => R.look.push({ t: Math.max(R.look.at(-1)?.t || 0, t), v: A.take.look() });
   const kit = () => { const k = A.take.kit(), s = JSON.stringify(k); if (s === R.kit) return; if (R.kit) R.acts.push({ ...k, k: 'kit', t: Math.max(R.acts.at(-1)?.t || 0, performance.now() - R.t0) }); R.kit = s; };
@@ -65,7 +65,7 @@ export function setupRecord(A, { say, saveFile, btn, text, led }) {
     const N = Math.max(2, Math.round(r.ms / STEP)), fps = r.video.framerate, skip = 60 / fps, was = !!A.manual, now0 = r.snap.now; let v = null, a = null, mux, pcm = null, sent = 0, wake = null, fail = null, ai = 0, pi = 0, li = 0, open = false;
     const broke = e => { fail ||= e; wake?.(); }, into = fn => (x, m) => { try { fn(x, m); } catch (e) { broke(e); } }, room = () => new Promise(ok => { wake = ok; if ('ondequeue' in v) v.ondequeue = ok; else setTimeout(ok, 4); });
     // back to playing, whatever happened
-    const release = () => { if (!open) return; open = false; const S = A.sim, d = performance.now() - now0 * 1000 - r.ms; if (S.wetUntil) { S.wetUntil += d; S.nextDry += d; } S.sync = false; S.trimPool(); seed(); A.resize(); if (innerWidth !== r.size[0] || innerHeight !== r.size[1]) A.home(false, A.view.near); A.renderer.render(A.scene, A.cam); A.manual = was; document.body.classList.remove('writing'); A.ui?.tool(); setTimeout(() => A.sound.hush(false), 500); };
+    const release = () => { if (!open) return; open = false; const S = A.sim, d = performance.now() - now0 * 1000 - r.ms; if (S.wetUntil) { S.wetUntil += d; S.nextDry += d; } for (const s of A.solids) if (s.wetUntil) { s.wetUntil += d; s.nextDry += d; } S.sync = false; S.trimPool(); seed(); A.resize(); if (innerWidth !== r.size[0] || innerHeight !== r.size[1]) A.home(false, A.view.near); A.renderer.render(A.scene, A.cam); A.manual = was; document.body.classList.remove('writing'); A.ui?.tool(); setTimeout(() => A.sound.hush(false), 500); };
     // one step of the take: what was done by then, the hand and the view on their way, then the wall
     const step = async (n, k, show) => {
       const t = n * STEP, along = (l, i) => { while (i < l.length - 2 && l[i + 1].t <= t) i++; return i; }, part = (p, q) => q.t > p.t ? Math.min(1, Math.max(0, (t - p.t) / (q.t - p.t))) : 1; let press = false;

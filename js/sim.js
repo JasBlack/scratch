@@ -299,13 +299,14 @@ export class Sim {
   }
 
   // drop out a closed shape (list of mm points), so many coats deep
-  piece(pts, coats) {
+  piece(pts, coats) { this.mask(pts, (mask, b) => this.op({ mode: MODE.PIECE, a: [b[0], b[1]], b: [b[0] + b[2], b[1] + b[3]], rad: 1, reach: 1, pow: coats, mask, maskBox: b })); }
+  mask(pts, fn) {
     const gl = this.gl, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, S = 512;
     const c = this.maskCanvas ||= Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.fillStyle = '#fff'; g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - x0) / w * S, (p[1] - y0) / h * S)); g.fill();
     if (!this.maskTex) { this.maskTex = gl.createTexture(); }
     gl.bindTexture(gl.TEXTURE_2D, this.maskTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-    this.op({ mode: MODE.PIECE, a: [x0, y0], b: [x0 + w, y0 + h], rad: 1, reach: 1, pow: coats, mask: this.maskTex, maskBox: [x0, y0, w, h] });
+    fn(this.maskTex, [x0, y0, w, h]);
   }
 
   updateLow([x, y, w, h]) {
