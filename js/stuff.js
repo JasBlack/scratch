@@ -11,7 +11,7 @@ export const STUFF = {
   enamel: { look: 'coat', a: [.035, .036, .045], b: [.33, .32, .31], k: [.85, .5, 1, 0], deep: .9, from: .26, to: .40, dent: .012, chip: [.86, .85, .80] },
   tin: { look: 'coat', a: [.80, .79, .76], b: [.80, .80, .81], k: [1, .06, 0, 1], deep: .2, from: .25, to: .7, dent: .012, chip: [.62, .62, .62], light: 3, thin: 1 },
   // bare metal: [how bright it is where it is fresh, rust in the pits, 0, 0]
-  steel: { look: 'bare', a: [.20, .17, .15], b: [.56, .55, .54], k: [1, .5, 0, 0], deep: 1.4, from: .15, to: .95, dent: .006, chip: [.26, .16, .10] },
+  steel: { look: 'bare', a: [.20, .17, .15], b: [.40, .395, .39], k: [1, .5, 0, 0], deep: 1.4, from: .15, to: .95, dent: .006, chip: [.26, .16, .10] },
   chrome: { look: 'bare', a: [.42, .41, .40], b: [.70, .70, .71], k: [1, .1, 0, 0], deep: .7, from: .15, to: .95, dent: .010, chip: [.6, .6, .6], light: 2 },
   // cloth: [size of the weave in mm, foam under it, sheen, how much of the old shine goes]
   cloth: { look: 'cloth', a: [.40, .345, .245], b: [.79, .695, .49], k: [1.35, 1, .55, 1], deep: 13, from: .50, to: 1, dent: .045, chip: [.72, .60, .30] },
