@@ -8,8 +8,6 @@ import { Body } from './body.js';
 import { buildGallery } from './gallery.js';
 import { MM_W, MM_H, WALL_Y, setBase } from './space.js';
 
-// what each model is made of
-const MADE = { trashbag: 'plastic', cardboard: 'card', cone: 'plastic', door: 'wood', pallet: 'wood', chair: 'wood', sofa: 'cloth', armchair: 'cloth', mattress: 'cloth', tyres: 'plastic', jersey: 'concrete', tv: 'plastic', crate: 'wood', door_old: 'wood', track: 'stone' };
 // low: height of the wall's bottom edge. base: texture, its size in mm, its kind (0 brick, 1 concrete or plaster, 2 steel), what it breaks into.
 // stands: where sculptures may float (centre, metres). walk: how far the camera may go. all: you can look round freely
 // things: [model, height in metres (0: as it is), x, z, turn, lift, roll, lean]; x is counted from the wall's edges when it is given as 'L-1.2' or 'R+.4'
@@ -18,14 +16,14 @@ export const PLACES = {
     things: [['van', 0, 'R+3.35', 1.36, 0], ['dumpster', 1.62, 'L-1.3', .92, .06], ['trashbag', .56, 'L-.22', .42, .7], ['trashbag', .46, 'L+.05', .74, 2.4], ['shutter_graffiti', 3.05, 'L-4', .19, 0], ['cardboard', .66, 'R+.42', .52, -.25], ['painttin_open', .19, 'L+.55', .30, .4], ['painttin', .156, 'L+.74', .44, 2.6], ['painttin', .156, 'L+1.25', .55, .6, .066, 1.571], ['can', .122, -.12, .36, 1.1], ['can_beer', .122, 'R-.2', 1.05, .2], ['can_crushed', .059, 'L+.4', 1.02, .9], ['can_crushed_b', .066, .1, 1.35, 2.2], ['cone', .50, 'R+.35', 1.75, .3], ['drainpipe', 2.61, 'R+.2', .06, 0], ['drainpipe', 2.61, 'R+.2', .06, 0, 2.6], ['door', 2.05, 'R+6.6', .03, 0], ['shutter', 2.6, 'R+10.6', .02, 0], ['shutter_graffiti', 3.05, 'R+14.2', .19, 0], ['dumpster', 1.62, 'L-7.6', .92, .1]],
     spots: [['van', 'R+3.35', 1.2, 2.35, 2.9], ['bin', 'L-1.3', .95, 1.6, 2.6]], stands: [['L-3.9', 1.40, 1.8]], all: true, walk: { x: ['L-6.5', 'R+6.5'], z: [.4, 9] }, build: street },
   underpass: { name: 'underpass', low: .3, base: ['concrete2k', 2400, 1, 'concrete'], air: [.09, 900], hdr: 'underpass', rot: 0, bg: .5, env: .36, bounce: [.02, .02, .022], sun: [-34, 38, 0xffecd6, 0], lamp: 46, lampFar: 3.3,
-    things: [['car', 0, 'R+2.75', 2.05, 0], ['trolley', 0, 'L-.75', .85, .35], ['barrel_c', 0, 'L-1.75', .62, .5], ['barrel', 0, 'L-2.5', .55, 2.1], ['pallet', 0, 'R+.75', .15, 0, .395, 0, 1.32], ['tyres', 0, 'R+.45', .72, .4], ['jersey', 0, 'L-3.6', 1.7, .25], ['can_crushed', .059, 'L+.5', .7, .9], ['can_beer', .122, 'R-.5', .5, .2], ['spraycan', .19, 'L+1.1', .28, .6], ['cardboard', .66, 'L-5', .8, .5], ['barrel_b', 0, 'L-4.9', 2.2, .4], ['trashbag', .5, 'R+.35', .35, 1.1]],
+    things: [['car', 0, 'R+2.75', 2.05, 0], ['trolley', 0, 'L-.75', .85, .35], ['barrel_c', 0, 'L-1.75', .62, .5], ['barrel', 0, 'L-2.5', .55, 2.1], ['pallet', 0, 'R+.75', .15, 0, .395, 0, 1.32], ['tyres', 0, 'R+.45', .72, .4], ['jersey', 0, 'L-3.6', 1.7, .25], ['can_crushed', .059, 'L+.5', .7, .9], ['can_beer', .122, 'R-.5', .5, .2], ['spraycan', .19, 'L+1.1', .28, .6, .08], ['cardboard', .66, 'L-5', .8, .5], ['barrel_b', 0, 'L-4.9', 2.2, .4], ['trashbag', .5, 'R+.35', .35, 1.1]],
     spots: [['car', 'R+2.75', .8, 2.6, 2.7], ['drums', 'L-1.6', .6, .9, 2.2]], stands: [['L-1.5', 1.42, 2.05]], all: true, walk: { x: ['L-5.2', 'R+5.2'], z: [.4, 9] }, build: underpass },
   yard: { name: 'train yard', low: 1.12, base: ['steel', 2300, 2, 'metal'], tint: [.60, .64, .68], air: [.11, 5000], hdr: 'yard', rot: 0, bg: 1, env: .9, bounce: [.12, .12, .13], sun: [-62, 24, 0xffdcb4, 3.5],
     things: [['track', 0, -5.445, -1.45, 0, -.36], ['track', 0, -1.815, -1.45, 0, -.36], ['track', 0, 1.815, -1.45, 0, -.36], ['track', 0, 5.445, -1.45, 0, -.36], ['bogie', 0, 'L-1.5', -1.45, 0, .06], ['bogie', 0, 'R+1.5', -1.45, 0, .06], ['track', 0, -5.445, 3.3, 0, -.3], ['track', 0, -1.815, 3.3, 0, -.3], ['track', 0, 1.815, 3.3, 0, -.3], ['track', 0, 5.445, 3.3, 0, -.3],
-      ['ebox', 0, 'L-1.7', 1.05, .12], ['signalbox', 0, 'R+.95', .85, -.2], ['barrel', 0, 'R+2.1', .8, 2.1], ['barrel_b', 0, 'R+3.2', 1.1, .4], ['pallet', 0, 'L-3.6', .95, .2], ['tyres', 0, 'L-3.6', .9, .4, .13], ['jersey', 0, 'L-5.3', 1.0, .1], ['container', 0, 'R+7.6', 1.75, -.03], ['can_crushed_b', .066, .5, .95, .9], ['spraycan', .19, 'L+.4', .8, .6]],
+      ['ebox', 0, 'L-1.7', 1.05, .12], ['signalbox', 0, 'R+.95', .85, -.2], ['barrel', 0, 'R+2.1', .8, 2.1], ['barrel_b', 0, 'R+3.2', 1.1, .4], ['pallet', 0, 'L-3.6', .95, .2], ['tyres', 0, 'L-3.6', .9, .4, .13], ['jersey', 0, 'L-5.3', 1.0, .1], ['container', 0, 'R+7.6', 1.75, -.03], ['can_crushed_b', .066, .5, .95, .9], ['spraycan', .19, 'L+.4', .8, .6, .08]],
     spots: [['cabinet', 'L-1.7', .8, 1.6, 2.6], ['drums', 'R+1.7', .7, 1.3, 2.7], ['container', 'R+6.9', 1.35, 3, 3.2]], stands: [['R+3', 1.48, 2.1]], all: true, walk: { x: ['L-6.5', 'R+6.5'], z: [.4, 9.5] }, build: yard },
   room: { name: 'empty flat', low: .3, base: ['plaster', 2000, 1, 'plaster'], air: [.05, 500], hdr: 'room', rot: 0, bg: .6, env: .55, bounce: [.16, .15, .13], sun: [-82, 17, 0xffedcf, 7.5],
-    things: [['armchair', 0, 'R+1.75', 1.05, -.45], ['fridge', 0, 'R+.52', .36, .04], ['chair', 0, 'L-.55', .55, .25], ['tv', 0, 'L-.55', .56, .25, .455], ['radiator', 0, 'L-1.55', .25, 0], ['door_old', 0, 'R+2.1', .06, 0], ['crate', 0, 'L-2.5', .5, .3], ['crate', 0, 'L-2.46', .48, -.2, .27], ['painttin_open', .19, 'L+.35', .42, .4], ['painttin', .156, 'L+.6', .34, 2.6], ['spraycan', .19, 'L+.95', .3, .6], ['can_beer', .122, 'R-.3', .6, .2], ['can', .122, 'R-.55', .38, 1.1], ['trashbag', .5, 'R+.1', .4, .7], ['cardboard', .55, 'L-2.2', 1.2, .5]],
+    things: [['armchair', 0, 'R+1.75', 1.05, -.45], ['fridge', 0, 'R+.52', .36, .04], ['chair', 0, 'L-.55', .55, .25], ['tv', 0, 'L-.55', .56, .25, .455], ['radiator', 0, 'L-1.55', .25, 0], ['door_old', 0, 'R+2.1', .06, 0], ['crate', 0, 'L-2.5', .5, .3], ['crate', 0, 'L-2.46', .48, -.2, .27], ['painttin_open', .19, 'L+.35', .42, .4], ['painttin', .156, 'L+.6', .34, 2.6], ['spraycan', .19, 'L+.95', .3, .6, .08], ['can_beer', .122, 'R-.3', .6, .2], ['can', .122, 'R-.55', .38, 1.1], ['trashbag', .5, 'R+.1', .4, .7], ['cardboard', .55, 'L-2.2', 1.2, .5]],
     spots: [['tv', 'L-.9', .75, .7, 1.9], ['armchair', 'R+1.35', .75, 1.3, 2.3]], stands: [['L-1.45', 1.42, 2.0]], all: true, walk: { x: ['L-2.5', 'R+2.5'], z: [.4, 9] }, build: room },
   gallery: { name: 'gallery', low: .3, base: ['limewash', 2500, 1, 'plaster'], tint: [1.17, 1.17, 1.18], air: [.03, 700], hdr: 'gallery', rot: 0, bg: 1, env: 1, bounce: [.70, .69, .66], sun: [-38, 33, 0xfff4e6, 2.45], all: true, walk: { x: [-5.3, 5.3], z: [.35, 9.15] },
     stands: [['L-1.3', 1.40, 1.95], ['R+1.5', 1.30, 2.35], [1.3, 1.38, 4.9], [-2.35, 1.35, 5.3], [3.75, 1.35, 7.0]],
@@ -42,11 +40,11 @@ export function makePlaces(scene, A) {
   // boxes and floors whose texture keeps its real size: s metres per tile
   const slab = (w, h, d, m, s, x, y, z) => { const q = new THREE.BoxGeometry(w, h, d), P = q.attributes.position, N = q.attributes.normal, uv = q.attributes.uv; for (let i = 0; i < P.count; i++) { const a = Math.abs(N.getX(i)) > .5 ? [P.getZ(i) + z, P.getY(i) + y] : Math.abs(N.getY(i)) > .5 ? [P.getX(i) + x, P.getZ(i) + z] : [P.getX(i) + x, P.getY(i) + y]; uv.setXY(i, a[0] / s, a[1] / s); } const o = new THREE.Mesh(q, m); o.position.set(x, y, z); return add(o); };
   const solid = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .9, ...o });
-  const body = (root, o) => { const b = new Body(A, root, { density: A.qName === 'light' ? 500 : 900, max: A.qName === 'light' ? 2048 : 4096, ...o }); S.bodies.push(b); return b; };
+  const body = (root, o) => { const b = new Body(A, root, o); S.bodies.push(b); return b; };
   const group = (o, ...a) => { const k = new THREE.Group(); k.add(o); g.add(k); return k; };
   const kit = { A, S, U, X, tex, mat, add, slab, solid, body, group, scene, get g() { return g; }, backdrop };
   // the rest of the wall: the same stuff, level with the bare wall behind the paint
-  function backdrop(w, h, y0 = 0, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat || brickMaterial(U, S.uY)); m.position.set(0, y0 + h / 2, -thick - .0015); add(m); S.back = m; const bw = Math.min(w, MM_W / 1000 + 6), bh = Math.min(h, Math.max(3.2, WALL_Y + MM_H / 2000 + .8 - y0)); const k = group(m), b = new Body(A, k, { name: 'wall', stuff: S.P.base[3], max: A.qName === 'light' ? 2048 : 4096, density: 420, flat: m.position.z, box: new THREE.Box3(new THREE.Vector3(-bw / 2, y0, -.1), new THREE.Vector3(bw / 2, y0 + bh, 0)) }); m.body = b; return m; }
+  function backdrop(w, h, y0 = 0, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat || brickMaterial(U, S.uY)); m.position.set(0, y0 + h / 2, -thick - .0015); add(m); S.back = m; const bw = Math.min(w, MM_W / 1000 + 6), bh = Math.min(h, Math.max(3.2, WALL_Y + MM_H / 2000 + .8 - y0)); const k = group(m), b = new Body(A, k, { name: 'wall', model: 'wall_', stuff: S.P.base[3] === 'metal' ? 'steel' : S.P.base[3], max: A.qName === 'light' ? 2048 : 4096, density: 420, flat: m.position.z, box: new THREE.Box3(new THREE.Vector3(-bw / 2, y0, -.1), new THREE.Vector3(bw / 2, y0 + bh, 0)) }); m.body = b; return m; }
   S.depth = t => { thick = t; if (S.back) { S.back.position.z = -t - .0015; S.back.body.flat = -t - .0015; } };
 
   // go to a place: the light and the building first, then (load) the things in it
@@ -65,14 +63,14 @@ export function makePlaces(scene, A) {
     const me = job, P = S.P, seen = {}, box = new THREE.Box3();
     for (const [n, h, x, z, ry = 0, up = 0, rz = 0, rx = 0] of P.things) {
       try { seen[n] ||= (async () => { const q = (await L.loadAsync('assets/models/' + n + '.glb')).scene; if (h) { box.setFromObject(q); q.userData.h = box.max.y - box.min.y; } return q; })(); const src = await seen[n]; if (me !== job) return; const q = src.clone(); if (h) q.scale.multiplyScalar(h / src.userData.h); const o = new THREE.Group(); o.add(q); o.position.set(X(x), up, z); o.rotation.set(rx, ry + (n === 'van' ? Math.PI / 2 : 0), rz, 'YXZ'); g.add(o);
-        const big = n === 'van' || n === 'car'; const b = body(o, { name: n, stuff: MADE[n] || 'metal', car: big, old: big ? 1 : .35 }); if (big) A.qName !== 'light' && b.measure(); R.resetState(); } catch (e) { if (me !== job) return; console.warn('model', n, e.message); }
+        const big = n === 'van' || n === 'car'; const b = body(o, { name: n, car: big, old: big ? 1 : .35, turn: n === 'van' ? Math.PI / 2 : 0 }); if (big) A.qName !== 'light' && b.measure(); R.resetState(); } catch (e) { if (me !== job) return; console.warn('model', n, e.message); }
       await new Promise(r => setTimeout(r, 25)); if (me !== job) return;
     }
     A.ui?.places?.();
   };
   // the nearest thing along a view ray
   S.hit = ray => { let best = null; for (const b of S.bodies) { if (!ray.ray.intersectSphere(b.sph, at)) continue; hits.length = 0; for (const m of b.meshes) ray.intersectObject(m, false, hits); for (const h of hits) if (!best || h.distance < best.distance) best = { ...h, body: b }; } return best; };
-  S.update = dt => { for (const b of S.bodies) b.update(dt); };
+  S.update = dt => { for (const b of S.bodies) b.update(dt); S.back?.body.update(dt); };
   return S;
 }
 
