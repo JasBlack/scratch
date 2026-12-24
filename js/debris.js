@@ -96,5 +96,11 @@ export class Debris {
     }
     this.lines.visible = sp; if (sp) { this.sg.attributes.position.needsUpdate = true; this.sg.attributes.color.needsUpdate = true; }
   }
+  // everything in the air and on the ground, for a take
+  snapshot() { const f = a => a.slice(); return { kinds: this.kinds.map(K => ({ next: K.next, live: K.live, p: f(K.p), v: f(K.v), w: f(K.w), s: f(K.s), rest: f(K.rest), q: K.q.map(q => q.clone()), o: f(K.o.array), c: f(K.c.array), m: f(K.m.instanceMatrix.array) })), puffs: this.puffs.map(p => ({ ...p, v: [...p.v] })), pn: this.pn, pp: f(this.pp), sparks: this.sparks.map(s => ({ ...s, p: [...s.p], v: [...s.v] })), sn: this.sn }; }
+  restore(S) {
+    S.kinds.forEach((s, i) => { const K = this.kinds[i]; for (const k of ['p', 'v', 'w', 's', 'rest']) K[k].set(s[k]); s.q.forEach((q, j) => K.q[j].copy(q)); K.next = s.next; K.live = K.m.count = s.live; for (const [a, b] of [[K.o, s.o], [K.c, s.c], [K.m.instanceMatrix, s.m]]) { a.array.set(b); a.needsUpdate = true; } });
+    S.puffs.forEach((p, i) => Object.assign(this.puffs[i], p)); this.pn = S.pn; this.pp.set(S.pp); S.sparks.forEach((s, i) => Object.assign(this.sparks[i], s)); this.sn = S.sn; this.hadPuffs = true;
+  }
   clear() { for (const K of this.kinds) { K.live = K.next = 0; K.m.count = 0; K.rest.fill(1); } for (const p of this.puffs) p.t = 1; for (const s of this.sparks) s.t = 1; }
 }

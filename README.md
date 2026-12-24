@@ -12,6 +12,7 @@ Address: https://scratch.jas.black
 - Right click a slider to reset it.
 - `Z` undo, `R` new wall, `X` next thing to work on, `P` next place, `0` the whole wall, `V` record, `H` hide the panels.
 - Save makes a PNG without the hand. Record makes an MP4 (H.264) and needs a current Chrome, Edge or Safari.
+- A recording keeps what you do, up to two minutes. When you stop, the take is done over and drawn frame by frame, so the video is a steady 60 frames a second even if the page ran slower. Writing takes a while; press `V` or `Escape` to cancel it.
 - Your photos never leave the browser.
 
 ## Run

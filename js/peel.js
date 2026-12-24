@@ -71,5 +71,8 @@ export class Peel {
       if (f.m.position.z < f.r * .35 + .01) f.m.position.z = f.r * .35 + .01;
       if (f.m.position.y < GROUND + f.r * .32) { f.m.position.y = GROUND + .012; f.m.rotation.x = -Math.PI / 2 + rnd(-.12, .12); f.m.rotation.y = rnd(-.1, .1); f.m.scale.z = .35; f.rest = true; } }
   }
+  // the sheets that came off, for a take (nothing is being pulled when one begins). three brings a disposed mesh back when it is drawn again
+  snapshot() { return this.fallen.map(f => ({ ...f, v: f.v.clone(), w: f.w.clone(), pos: f.m.position.clone(), rot: f.m.rotation.clone(), sc: f.m.scale.clone() })); }
+  restore(S) { this.clear(); this.fallen = S.map(({ pos, rot, sc, ...f }) => { f.m.position.copy(pos); f.m.rotation.copy(rot); f.m.scale.copy(sc); this.scene.add(f.m); return f; }); }
   clear() { if (this.cur) { this.scene.remove(this.cur.m); this.cur = null; } for (const f of this.fallen) { this.scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); } this.fallen = []; }
 }

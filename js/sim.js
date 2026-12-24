@@ -224,7 +224,7 @@ export class Sim {
     this.dirty = null; this.passBox = null; this.queue = []; this.peekState = { x: 0, y: 0, data: null, fence: null };
     this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 64 * 64 * 16, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     this.peekF = new Float32Array(64 * 64 * 4);
-    this.undoTiles = []; this.stroke = null;
+    this.undoTiles = []; this.stroke = null; this.worn = new Set(); this.clock = 0; // worn: the tiles touched since the wall was new. clock: ms, moved on by the frame loop
   }
 
   program(fs) {
@@ -265,12 +265,12 @@ export class Sim {
 
   // a fresh wall
   reset() {
-    const gl = this.gl; this.begin(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fAll); gl.viewport(0, 0, this.w, this.h);
+    const gl = this.gl; this.begin(); if (this.take && !this.take.fresh) { for (const k of this.worn) this.keepTile(k); this.take.fresh = true; } this.worn.clear(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fAll); gl.viewport(0, 0, this.w, this.h);
     this.use(this.pInit, { uOrigin: [0, 0] }); gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.copyBase([0, 0, this.w, this.h]); this.updateLow([0, 0, this.w, this.h]); this.clearUndo(); this.passBox = null; this.wetUntil = 0;
   }
 
-  copyBase([x, y, w, h]) { if (w <= 0 || h <= 0) return; const gl = this.gl; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.dst[0]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fBase); gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+  copyBase([x, y, w, h]) { if (w <= 0 || h <= 0) return; if (this.take) this.each([x, y, w, h], k => this.keepTile(k)); const gl = this.gl; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.dst[0]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fBase); gl.blitFramebuffer(x, y, x + w, y + h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
 
   // start a new pass: grooves are measured from the surface as it is now
   newPass() { if (this.passBox) { this.begin(); this.copyBase(this.passBox); this.passBox = null; } }
@@ -286,7 +286,7 @@ export class Sim {
     if (o.mode === MODE.GROOVE && o.rad < this.mm * .8) o.rad = this.mm * .8; // thinner than the grid would vanish
     const gl = this.gl, bx = this.box(o.a, o.b, o.reach ?? o.rad * 1.2); if (bx[2] <= 0 || bx[3] <= 0) return;
     let dx = o.b[0] - o.a[0], dy = o.b[1] - o.a[1]; const l = Math.hypot(dx, dy); const dir = o.dir || (l > 1e-4 ? [dx / l, dy / l] : [1, 0]);
-    this.begin(); this.saveUndo(bx);
+    this.begin(); this.each(bx, k => { this.worn.add(k); if (this.take) this.keepTile(k); }); this.saveUndo(bx);
     this.use(this.pOp, { uMode: o.mode, uA: o.a, uB: o.b, uDir: dir, uRad: o.rad, uPow: o.pow ?? 1, uFlake: o.flake ?? 8, uSeed: o.seed ?? 0, uLen: o.len ?? 4, uDepth: o.depth ?? 0, uTine: o.tine ?? 1, uSoft: o.soft ?? 0, uShape: o.shape ?? 0, uCol: o.col ?? [0, 0, 0, 0], uTime: 0, uMask: o.mask || this.marks, uMaskBox: o.maskBox || [0, 0, 1, 1] });
     for (let y = bx[1]; y < bx[1] + bx[3]; y += TILE) for (let x = bx[0]; x < bx[0] + bx[2]; x += TILE) {
       const w = Math.min(TILE, bx[0] + bx[2] - x), h = Math.min(TILE, bx[1] + bx[3] - y);
@@ -294,7 +294,7 @@ export class Sim {
       for (let i = 0; i < 3; i++) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.src[i]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.dst[i]); gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     }
     this.dirty = union(this.dirty, bx); this.passBox = union(this.passBox, bx); this.touched = true;
-    if (o.mode === MODE.JET || o.mode === MODE.ACID) { this.wetUntil = performance.now() + 40000; this.wet = union(this.wet, bx); }
+    if (o.mode === MODE.JET || o.mode === MODE.ACID) { this.wetUntil = this.clock + 40000; this.wet = union(this.wet, bx); }
   }
 
   // drop out a closed shape (list of mm points), so many coats deep
@@ -317,10 +317,10 @@ export class Sim {
   // call once a frame after the tools; returns true if GL state was touched
   flush(peekAt) {
     const gl = this.gl; let used = this.touched; this.touched = false;
-    if (this.wetUntil && performance.now() > (this.nextDry || 0)) {
-      this.nextDry = performance.now() + 700; used = true; const u = this.noUndo; this.noUndo = true;
+    if (this.wetUntil && this.clock > (this.nextDry || 0)) {
+      this.nextDry = this.clock + 700; used = true; const u = this.noUndo; this.noUndo = true;
       const d = this.dirty, pb = this.passBox; const W = this.wet || [0, 0, this.w, this.h], m = this.mm; this.op({ mode: MODE.WIPE, a: [W[0] * m, W[1] * m], b: [(W[0] + W[2]) * m, (W[1] + W[3]) * m], rad: 1, reach: 0, depth: .018 }); this.dirty = d; this.passBox = pb; this.noUndo = u; this.touched = false;
-      if (performance.now() > this.wetUntil) { this.wetUntil = 0; this.wet = null; }
+      if (this.clock > this.wetUntil) { this.wetUntil = 0; this.wet = null; }
     }
     if (this.dirty) { this.begin(); this.updateLow(this.dirty); this.dirty = null; used = true; }
     if (peekAt) used = this.peek(peekAt) || used;
@@ -328,16 +328,16 @@ export class Sim {
     return used;
   }
 
-  // read the height and layer round the tool back to the CPU without stalling the card
+  // read the height and layer round the tool back to the CPU without stalling the card (while a video is written it may stall: `sync`)
   peek([mx, my]) {
-    const gl = this.gl, P = this.peekState;
+    const gl = this.gl, P = this.peekState; if (this.sync && P.fence) { gl.deleteSync(P.fence); P.fence = null; }
     if (P.fence) {
       const st = gl.clientWaitSync(P.fence, 0, 0); if (st === gl.TIMEOUT_EXPIRED) return false;
       gl.deleteSync(P.fence); P.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.peekF); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       P.x = P.nx; P.y = P.ny; P.data = this.peekF; return true;
     }
     const x = Math.max(0, Math.min(this.lw - 64, Math.round(mx / this.size[0] * this.lw) - 32)), y = Math.max(0, Math.min(this.lh - 64, Math.round(my / this.size[1] * this.lh) - 32));
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fLow); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.readPixels(x, y, 64, 64, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fLow); if (this.sync) { gl.readPixels(x, y, 64, 64, gl.RGBA, gl.FLOAT, this.peekF); P.x = x; P.y = y; P.data = this.peekF; return true; } gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.readPixels(x, y, 64, 64, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     P.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); P.nx = x; P.ny = y; return true;
   }
   // [height mm, layer] near a point, from the last read-back
@@ -348,35 +348,44 @@ export class Sim {
   }
 
   // ── undo: the 256 px tiles a stroke touches are copied aside the first time it touches them ──
-  clearUndo() { for (const s of this.undoTiles) for (const t of s.tiles.values()) this.freeTile(t); this.undoTiles = []; this.stroke = null; }
+  clearUndo() { for (const s of this.undoTiles) this.freeStroke(s); this.undoTiles = []; this.stroke = null; }
   beginStroke() { this.stroke = { tiles: new Map() }; this.undoTiles.push(this.stroke); this.trimUndo(); }
   endStroke() { if (this.stroke && !this.stroke.tiles.size) this.undoTiles.pop(); this.stroke = null; }
   freeTile(t) { (this.pool ||= []).push(t); }
+  freeStroke(s) { if (!this.take?.undo.includes(s)) for (const t of s.tiles.values()) this.freeTile(t); } // a take needs the strokes it began with
   trimUndo() { const max = this.maxTiles ||= Math.round(180 * 3072 * 1920 / (this.w * this.h) + 20); let n = this.undoTiles.reduce((a, s) => a + s.tiles.size, 0);
-    while (n > max && this.undoTiles.length > 1) { const s = this.undoTiles.shift(); n -= s.tiles.size; for (const t of s.tiles.values()) this.freeTile(t); } }
-  saveUndo([x, y, w, h]) {
-    if (!this.stroke || this.noUndo) return; const gl = this.gl, S = 256;
-    for (let ty = Math.floor(y / S); ty <= Math.floor((y + h - 1) / S); ty++) for (let tx = Math.floor(x / S); tx <= Math.floor((x + w - 1) / S); tx++) {
-      const k = ty * 1000 + tx; if (this.stroke.tiles.has(k)) continue;
-      let t = this.pool?.pop();
-      if (!t) { t = [gl.RG32F, gl.RGBA8, gl.RGBA8].map(f => { const o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o); gl.texStorage2D(gl.TEXTURE_2D, 1, f, S, S); return o; }); }
-      this.tileCopy(t, tx, ty, true); this.stroke.tiles.set(k, t);
-    }
+    while (n > max && this.undoTiles.length > 1) { const s = this.undoTiles.shift(); n -= s.tiles.size; this.freeStroke(s); } }
+  each([x, y, w, h], fn) { const S = 256; for (let ty = Math.floor(y / S); ty <= Math.floor((y + h - 1) / S); ty++) for (let tx = Math.floor(x / S); tx <= Math.floor((x + w - 1) / S); tx++) fn(ty * 1000 + tx, tx, ty); }
+  newTile(...f) { const gl = this.gl; return f.map(f => { const o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o); gl.texStorage2D(gl.TEXTURE_2D, 1, f, 256, 256); return o; }); }
+  saveUndo(bx) {
+    if (!this.stroke || this.noUndo) return; const gl = this.gl;
+    this.each(bx, (k, tx, ty) => { if (this.stroke.tiles.has(k)) return; const t = this.pool?.pop() || this.newTile(gl.RG32F, gl.RGBA8, gl.RGBA8); this.tileCopy(t, tx, ty, true); this.stroke.tiles.set(k, t); });
   }
   tileCopy(t, tx, ty, save) {
     const gl = this.gl, S = 256, x = tx * S, y = ty * S, w = Math.min(S, this.w - x), h = Math.min(S, this.h - y); if (w <= 0 || h <= 0) return;
     this.fTile ||= gl.createFramebuffer();
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < t.length; i++) { const f = this.dst[i] || this.fBase; // a take keeps the base as well
       gl.bindFramebuffer(save ? gl.DRAW_FRAMEBUFFER : gl.READ_FRAMEBUFFER, this.fTile); gl.framebufferTexture2D(save ? gl.DRAW_FRAMEBUFFER : gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t[i], 0);
-      gl.bindFramebuffer(save ? gl.READ_FRAMEBUFFER : gl.DRAW_FRAMEBUFFER, this.dst[i]);
+      gl.bindFramebuffer(save ? gl.READ_FRAMEBUFFER : gl.DRAW_FRAMEBUFFER, f);
       if (save) gl.blitFramebuffer(x, y, x + w, y + h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); else gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     }
   }
   undo() {
     const s = this.undoTiles.pop(); if (!s) return false; this.begin(); let bx = null;
-    for (const [k, t] of s.tiles) { const ty = Math.floor(k / 1000), tx = k % 1000; this.tileCopy(t, tx, ty, false); this.freeTile(t); bx = union(bx, [tx * 256, ty * 256, Math.min(256, this.w - tx * 256), Math.min(256, this.h - ty * 256)]); }
-    if (bx) { this.copyBase(bx); this.dirty = union(this.dirty, bx); } this.passBox = null; this.touched = true; return true;
+    for (const [k, t] of s.tiles) { const ty = Math.floor(k / 1000), tx = k % 1000; if (this.take) this.keepTile(k); this.tileCopy(t, tx, ty, false); bx = union(bx, [tx * 256, ty * 256, Math.min(256, this.w - tx * 256), Math.min(256, this.h - ty * 256)]); }
+    this.freeStroke(s); if (bx) { this.copyBase(bx); this.dirty = union(this.dirty, bx); } this.passBox = null; this.touched = true; return true;
   }
+
+  // ── a take: from hold() on, every tile is copied aside before it changes for the first time; back() puts it all where it was.
+  // After a new wall there is nothing left to copy: tiles that were never touched come back by painting the wall again ──
+  hold() { this.take = { tiles: new Map(), undo: [...this.undoTiles], worn: new Set(this.worn), passBox: this.passBox, wet: this.wet, wetUntil: this.wetUntil, nextDry: this.nextDry }; }
+  keepTile(k) { const K = this.take, gl = this.gl; if (K.fresh || K.tiles.has(k)) return; const t = this.newTile(gl.RG32F, gl.RGBA8, gl.RGBA8, gl.RG32F); this.tileCopy(t, k % 1000, Math.floor(k / 1000), true); K.tiles.set(k, t); }
+  back() { // when the take had a new wall, reset() has to run first
+    const K = this.take, gl = this.gl; if (!K) return; this.take = null; this.begin(); for (const s of this.undoTiles) if (!K.undo.includes(s)) this.freeStroke(s);
+    for (const [k, t] of K.tiles) { this.tileCopy(t, k % 1000, Math.floor(k / 1000), false); t.forEach(o => gl.deleteTexture(o)); }
+    Object.assign(this, { undoTiles: K.undo, stroke: null, worn: K.worn, passBox: K.passBox, wet: K.wet, wetUntil: K.wetUntil, nextDry: K.nextDry, dirty: null, touched: true }); this.updateLow([0, 0, this.w, this.h]);
+  }
+  trimPool() { while (this.pool?.length > 40) this.pool.pop().forEach(o => this.gl.deleteTexture(o)); }
 }
 
 function union(a, b) { if (!a) return b && [...b]; if (!b) return a; const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); return [x, y, Math.max(a[0] + a[2], b[0] + b[2]) - x, Math.max(a[1] + a[3], b[1] + b[3]) - y]; }

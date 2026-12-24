@@ -42,6 +42,13 @@ function tools() {
   const sc = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mats.max); q.frustumCulled = false; sc.add(q); return brush = { u, mats, sc, q, cam: new THREE.Camera() };
 }
 const SNAP = []; let snapBytes = 0; // undo copies of every body, oldest first
+// a take: a thing is copied aside before it changes for the first time, and the undo copies it began with are kept
+let TAKE = null; const copyTo = (r, a, b) => a.forEach((t, i) => { r.initRenderTarget(b[i]); r.copyTextureToTexture(t.texture, b[i].texture); });
+export const holdBodies = () => { TAKE = { b: new Map(), snap: [...SNAP] }; };
+export function backBodies() {
+  const K = TAKE; if (!K) return; TAKE = null; for (const s of SNAP) if (!K.snap.includes(s)) s.rt.forEach(t => t.dispose()); SNAP.splice(0, SNAP.length, ...K.snap); snapBytes = SNAP.reduce((a, s) => a + s.bytes, 0);
+  for (const [b, s] of K.b) { s.stars.forEach((q, i) => b.stars[i].copy(q)); Object.assign(b, s.wob); b.root.rotation.copy(s.rot); if (s.rt) { copyTo(b.A.renderer, s.rt, [b.dam, b.paint]); s.rt.forEach(t => t.dispose()); } else if (b.dam) { b.wipe(b.dam); b.wipe(b.paint); } if (b.dam) b.remip(); }
+}
 
 export class Body {
   // o: { name, stuff, density (px per metre), max (px), car, old (0..1 street dirt), flat (z of a flat face), box }
@@ -65,12 +72,15 @@ export class Body {
     if (this.dam) return; const o = { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4 }, [w, h] = this.px;
     this.dam = new THREE.WebGLRenderTarget(w, h, o); this.paint = new THREE.WebGLRenderTarget(w >> 1, h >> 1, o); this.wipe(this.dam); this.wipe(this.paint); this.mu.uDam.value = this.dam.texture; this.mu.uPnt.value = this.paint.texture; this.mu.uLive.value = 1;
   }
-  clear() { this.stars.forEach(q => q.set(0, 0, 0, 0)); if (!this.dam) return; this.wipe(this.dam); this.wipe(this.paint); for (let i = SNAP.length - 1; i >= 0; i--) if (SNAP[i].body === this) drop(i); }
+  copies() { const [w, h] = this.px, o = { depthBuffer: false }, rt = [new THREE.WebGLRenderTarget(w, h, o), new THREE.WebGLRenderTarget(w >> 1, h >> 1, o)]; copyTo(this.A.renderer, [this.dam, this.paint], rt); return rt; }
+  hold() { if (TAKE && !TAKE.b.has(this)) TAKE.b.set(this, { stars: this.stars.map(q => q.clone()), wob: { wob: this.wob, wv: this.wv, wa: this.wa }, rot: this.root.rotation.clone(), rt: this.dam ? this.copies() : null }); }
+  remip() { for (const paint of [0, 1]) this.op(0, [-1e5, -1e5], [-1e5, -1e5], 1, 0, { paint }); } // an empty stroke, so the small copies of the maps are made again
+  clear() { this.hold(); this.stars.forEach(q => q.set(0, 0, 0, 0)); if (!this.dam) return; this.wipe(this.dam); this.wipe(this.paint); for (let i = SNAP.length - 1; i >= 0; i--) if (SNAP[i].body === this) drop(i); }
   dispose() { this.clear(); this.dam?.dispose(); this.paint?.dispose(); this.dam = null; }
   // p in wall millimetres -> millimetres on this thing's map
   local(p) { return [p[0] - MM_W / 2 - this.x0 * 1000, p[1] - MM_H / 2 + (WALL_Y - this.y0) * 1000]; }
   op(k, a, b, R, S, o = {}) {
-    this.wake(); if (k === 3 && this.onGlass && !o.paint) return this.shatter(a, R * (S > .9 ? 1 : 1.3), S > .9); const T = tools(), u = T.u, A = this.local(a), B = this.local(b); if (k === 0 || k === 5) R = Math.max(R, this.W * 1000 / this.px[0] * .8); const m = R * (k === 6 ? 3 : 1.6) + (k === 0 ? 8 : 2);
+    this.hold(); this.wake(); if (k === 3 && this.onGlass && !o.paint) return this.shatter(a, R * (S > .9 ? 1 : 1.3), S > .9); const T = tools(), u = T.u, A = this.local(a), B = this.local(b); if (k === 0 || k === 5) R = Math.max(R, this.W * 1000 / this.px[0] * .8); const m = R * (k === 6 ? 3 : 1.6) + (k === 0 ? 8 : 2);
     u.uDim.value.set(this.W * 1000, this.H * 1000); u.uA.value.set(...A); u.uB.value.set(...B); u.uR.value = R; u.uS.value = S; u.uSeed.value = o.seed ?? 1; u.uK.value = k; if (o.col) u.uC.value.set(...o.col, 1);
     u.uBox.value.set(Math.min(A[0], B[0]) - m, Math.min(A[1], B[1]) - m, Math.max(A[0], B[0]) + m, Math.max(A[1], B[1]) + m); T.q.material = T.mats[o.mode || 'max']; this.target(o.paint ? this.paint : this.dam, r => r.render(T.sc, T.cam));
   }
@@ -104,12 +114,10 @@ export class Body {
   }
 
   save() {
-    this.wake(); const r = this.A.renderer, [w, h] = this.px, bytes = w * h * 5, o = { depthBuffer: false }, s = { body: this, bytes, stars: this.stars.map(q => q.clone()), rt: [new THREE.WebGLRenderTarget(w, h, o), new THREE.WebGLRenderTarget(w >> 1, h >> 1, o)] };
-    while (SNAP.length && snapBytes + bytes > 150e6) drop(0); [this.dam, this.paint].forEach((t, i) => { r.initRenderTarget(s.rt[i]); r.copyTextureToTexture(t.texture, s.rt[i].texture); }); SNAP.push(s); snapBytes += bytes;
+    this.hold(); this.wake(); const [w, h] = this.px, bytes = w * h * 5; while (SNAP.length && snapBytes + bytes > 150e6) drop(0); SNAP.push({ body: this, bytes, stars: this.stars.map(q => q.clone()), rt: this.copies() }); snapBytes += bytes;
   }
   undo() {
-    let i = SNAP.length - 1; while (i >= 0 && SNAP[i].body !== this) i--; if (i < 0) return false; const r = this.A.renderer, s = SNAP[i]; [this.dam, this.paint].forEach((t, k) => r.copyTextureToTexture(s.rt[k].texture, t.texture)); s.stars.forEach((q, k) => this.stars[k].copy(q)); drop(i);
-    for (const paint of [0, 1]) this.op(0, [-1e5, -1e5], [-1e5, -1e5], 1, 0, { paint }); return true; // an empty stroke, so the small copies of the map are made again
+    let i = SNAP.length - 1; while (i >= 0 && SNAP[i].body !== this) i--; if (i < 0) return false; this.hold(); const r = this.A.renderer, s = SNAP[i]; [this.dam, this.paint].forEach((t, k) => r.copyTextureToTexture(s.rt[k].texture, t.texture)); s.stars.forEach((q, k) => this.stars[k].copy(q)); drop(i); this.remip(); return true;
   }
   // a knock makes things rattle
   jolt(p, f) { if (this.flat !== undefined) return; const w = clamp(.12 / Math.max(.15, this.W * this.H * (this.box.max.z - this.box.min.z + .1)), .004, .5) * f; this.wv = (this.wv || 0) + w; this.wa = Math.sign(p[0] - MM_W / 2 - (this.x0 + this.W / 2) * 1000) || 1; }
@@ -141,7 +149,7 @@ export class Body {
   }
   bang(p, R, c) { this.op(3, p, p, R * 1.3, 1, { mode: 'add', seed: rnd(90) }); this.op(4, p, p, R * .9, .9, { mode: 'add' }); this.jolt(p, 2.5); for (let i = 0; i < 9; i++) { const t = rnd(6.28), l = R * rnd(.3, .9); this.op(0, p, [p[0] + Math.cos(t) * l, p[1] + Math.sin(t) * l], rnd(2, 5), .8, { seed: rnd(90) }); } }
 }
-function drop(i) { const s = SNAP.splice(i, 1)[0]; snapBytes -= s.bytes; s.rt.forEach(t => t.dispose()); }
+function drop(i) { const s = SNAP.splice(i, 1)[0]; snapBytes -= s.bytes; if (!TAKE?.snap.includes(s)) s.rt.forEach(t => t.dispose()); }
 
 // a star of cracks round every knock: long cracks running out, short ones joining them, crushed glass in the middle.
 // gives back a tilt for the splinter you are on and how white it is (2: gone)

@@ -10,7 +10,8 @@ import { Sound } from './audio.js';
 import { Hand } from './hand.js';
 import { makePlaces, PLACES } from './places.js';
 import { setupUI } from './ui.js';
-import { MM_W, MM_H, WALL_Y, WALLS, GROUND, setWall, setBase, toWorld, toMM, rnd, clamp, damp } from './space.js';
+import { holdBodies, backBodies } from './body.js';
+import { MM_W, MM_H, WALL_Y, WALLS, GROUND, setWall, setBase, toWorld, toMM, rnd, seed, clamp, damp } from './space.js';
 
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
 const canvas = $('#view'), store = { get(k, d) { try { return JSON.parse(localStorage.getItem('scratch-v1-' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('scratch-v1-' + k, JSON.stringify(v)); } catch (e) { /* private window */ } } };
@@ -54,10 +55,14 @@ async function start() {
     return l;
   };
   A.repaint = () => { // a fresh, whole wall
+    A.rec?.note('paint', coats());
     const top = A.buildOrder(), order = [...top].reverse(); A.order = order; const f = buildField(layers, order, A.thick, 1, MM_W / 1920);
     sim.setField(f.data, f.w, f.h, order.length, A.thick); sim.reset(); const U = wall.userData.u; U.uTable.value?.dispose(); U.uTable.value = layerTable(layers, order); U.uN.value = sim.N; U.uT.value = sim.T; U.uRef.value = sim.N * sim.T; U.uDeep.value = 2;
     A.table = U.uTable.value.image.data; debris.clear(); peel.clear(); drips.length = 0; A.deepest = 0; A.touched = false; A.street?.depth(sim.N * sim.T / 1000); strokes.length = 0; renderer.resetState(); A.ui?.stack();
   };
+
+  const coats = () => ({ shuffled: A.shuffled, onlyMine: A.onlyMine, mine: A.mine, thick: A.thick });
+  A.fresh = () => { A.rec?.note('mend'); for (const b of [...A.street.bodies, A.street.back?.body]) b?.clear(); A.repaint(); };
 
   // ── scene ──
   const scene = A.scene = new THREE.Scene(), cam = A.cam = new THREE.PerspectiveCamera(32, 1, .04, 80);
@@ -96,8 +101,8 @@ async function start() {
     const r = clamp(view.d * .62, .5, 4.6), c = sun.shadow.camera; sun.target.position.set(view.x, Math.max(view.y, r * .55), view.z); sun.position.copy(sun.target.position).addScaledVector(sun.userData.d, 7);
     if (Math.abs(c.right - r) > .02) { c.left = c.bottom = -r; c.right = c.top = r; c.near = .5; c.far = 14; c.updateProjectionMatrix(); }
   }
-  function resize() { const d = Math.min(devicePixelRatio || 1, quality.dpr) * (A.dprScale || 1); renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); debris.points.material.uniforms.uPx.value = innerHeight * d / (2 * Math.tan(cam.fov * Math.PI / 360)); }
-  A.resize = resize; addEventListener('resize', () => { resize(); A.home(false, view.near); }); resize(); A.home(true);
+  function resize(w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, quality.dpr) * (A.dprScale || 1)) { renderer.setPixelRatio(d); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); debris.points.material.uniforms.uPx.value = h * d / (2 * Math.tan(cam.fov * Math.PI / 360)); }
+  A.resize = resize; addEventListener('resize', () => { if (A.rec?.writing) return; resize(); A.home(false, view.near); }); resize(); A.home(true);
 
   // ── pointer -> wall ──
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hitV = new THREE.Vector3(), v = new THREE.Vector3();
@@ -110,7 +115,7 @@ async function start() {
     if (!p) return null; if (wide(p)) { on = null; return p; } if (S.back?.body && S.back.body.z(p) !== null) { on = S.back.body; on.chip = on.K.chip; } else on = null; return p;
   };
   const inWall = (p, m) => p[0] > -m && p[1] > -m && p[0] < MM_W + m && p[1] < MM_H + m;
-  const H = A.hstate = { want: [MM_W * .62, MM_H * .42], pos: [MM_W * .62, MM_H * .42], down: false, over: false, press: 1, held: 0, kick: 0, dir: [1, 0], spd: 0, swing: 0 };
+  const H = A.hstate = { want: [MM_W * .62, MM_H * .42], pos: [MM_W * .62, MM_H * .42], down: false, over: false, press: 1, held: 0, kick: 0, dir: [1, 0], spd: 0, swing: 0, stroke: 0 };
   let st = {}, tool = byId.scraper; A.sizes = store.get('sizes2', {}); A.pows = store.get('pows', {}); A.colour = [.22, 1, .53];
   A.setTool = id => { if (H.down) lift(); tool = A.tool = byId[id] || TOOLS[0]; st = {}; hand.setTool(tool); sound.hit('tool_pickup', .35); store.set('tool', tool.id); A.ui?.tool(); };
   A.size = () => clamp(A.sizes[tool.id] ?? tool.size, ...tool.sizes); A.pow = () => A.pows[tool.id] ?? tool.pow;
@@ -142,7 +147,7 @@ async function start() {
     swing(fn) { if (H.swing > 0) return; H.swing = 1; H.onHit = fn; },
     drip(p, kind) { if (drips.length < 60) drips.push({ p: [...p], k: kind, r: c.size * (kind ? rnd(.7, 1.3) : .16), v: rnd(20, 60), life: kind ? rnd(2.2, 6) : rnd(1.5, 3.5), t: 0, w: rnd(9), depth: c.pow }); },
     flash(p) { flash.position.copy(at(p, 120)); flash.intensity = 60; },
-    fuse(p, fn) { const van = on, R = c.size; hand.stick(p, 1.35, van ? () => { van.bang(p, R, c); renderer.resetState(); c.shake(16); for (let i = 0; i < 60; i++) A.chipAt(p, R * .4, 3, .005, .03, rnd() < .7 ? van.chip : [.2, .2, .2]); c.dust(p, 26, .2, .5, [.45, .44, .43]); for (let i = 0; i < 70; i++) c.spark(p, 1.6); c.flash(p); if (van.K.metal) c.hit('metal_hit', 1.4, .6); c.hit('hammer_wall', van.K.metal ? 1 : 1.4, .6); } : fn); sound.hit('peel', .2, 2); },
+    fuse(p, fn) { const van = on, R = c.size, n = H.stroke; hand.stick(p, 1.35, van ? () => { chance(n * 1000 + 500); van.bang(p, R, c); renderer.resetState(); c.shake(16); for (let i = 0; i < 60; i++) A.chipAt(p, R * .4, 3, .005, .03, rnd() < .7 ? van.chip : [.2, .2, .2]); c.dust(p, 26, .2, .5, [.45, .44, .43]); for (let i = 0; i < 70; i++) c.spark(p, 1.6); c.flash(p); if (van.K.metal) c.hit('metal_hit', 1.4, .6); c.hit('hammer_wall', van.K.metal ? 1 : 1.4, .6); } : () => { chance(n * 1000 + 500); fn(); }); sound.hit('peel', .2, 2); },
     cut() { // a loop closed by the blade drops out as one piece
       const t = st.trail ||= []; t.push([...c.b]); if (t.length > 700) t.shift(); if (t.length < 14) return; const p1 = t[t.length - 2], p2 = t[t.length - 1]; if (!p1) return;
       for (let i = 0; i < t.length - 12; i++) { let X = cross(p1, p2, t[i], t[i + 1]), near = false; if (!X && Math.hypot(p2[0] - t[i][0], p2[1] - t[i][1]) < 5 + c.size * 2) { X = t[i]; near = true; } if (!X) continue; const loop = [X, ...t.slice(i + 1, -1)]; const area = Math.abs(loop.reduce((s, q, j) => { const r = loop[(j + 1) % loop.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0) / 2); if (near) { const L = loop.reduce((s, q, j) => { const r = loop[(j + 1) % loop.length]; return s + Math.hypot(q[0] - r[0], q[1] - r[1]); }, 0); if (area < 600 || area / (L * L) < .022) continue; } st.trail = [p2]; if (area < 250) return; dropPiece(loop, area); return; }
@@ -161,16 +166,19 @@ async function start() {
 
   // ── input: one finger or left button works the tool, everything else moves the view ──
   const touches = new Map(); let pan = null, keep = {};
+  const chance = n => { if (A.rec?.on) seed(n); }; // while a take runs, blows and strokes break the same way when it is played again
   const press = e => e.pointerType === 'pen' && e.pressure ? .35 + e.pressure * 1.1 : 1;
-  const lower = () => { if (H.down) return; H.down = true; H.held = 0; st = {}; H.pos = [...H.want]; H.last = [...H.want]; if (on) { on.save(); renderer.resetState(); strokes.push(on); } else { sim.newPass(); sim.beginStroke(); strokes.push(null); } if (strokes.length > 60) strokes.shift(); c.a = c.b = [...H.pos]; c.len = 0; c.dt = 0; if (!on || tool.id === 'banger') tool.down?.(c); A.touched = true; A.ui?.began(); };
-  function lift() { if (!H.down) return; H.down = false; if (!on) { tool.up?.(c); sim.endStroke(); } H.onHit = H.swing > 0 ? H.onHit : null; A.ui?.stack(); }
+  const lower = () => { if (H.down) return; A.rec?.note('down', here()); H.hits = 0; chance(++H.stroke * 1000); H.down = true; H.held = 0; st = {}; H.pos = [...H.want]; H.last = [...H.want]; if (on) { on.save(); renderer.resetState(); strokes.push(on); } else { sim.newPass(); sim.beginStroke(); strokes.push(null); } if (strokes.length > 60) strokes.shift(); c.a = c.b = [...H.pos]; c.len = 0; c.dt = 0; if (!on || tool.id === 'banger') tool.down?.(c); A.touched = true; A.ui?.began(); };
+  function lift() { if (!H.down) return; A.rec?.note('up'); H.down = false; if (!on) { tool.up?.(c); sim.endStroke(); } H.onHit = H.swing > 0 ? H.onHit : null; A.ui?.stack(); }
   canvas.addEventListener('pointerdown', e => {
     sound.start(); canvas.setPointerCapture?.(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (touches.size === 2) { if (H.down) { lift(); } const [a, b] = [...touches.values()]; pan = { two: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, td: view.td }; return; }
     if (e.button === 2 || e.button === 1 || A.spaceDown) { pan = { x: e.clientX, y: e.clientY, orbit: e.button === 2 }; return; }
     move(e); H.press = press(e); const p = pick(e.clientX, e.clientY, true); if (p) { H.want = p; if (on || inWall(p, 60)) lower(); }
   });
-  function move(e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / innerWidth * 2 - 1; ptr.ny = e.clientY / innerHeight * 2 - 1; const p = pick(e.clientX, e.clientY); H.press = press(e); if (p === undefined) { ptr.late = 1; return; } ptr.late = 0; if (p) H.want = p; H.over = !!p; }
+  function move(e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.nx = e.clientX / innerWidth * 2 - 1; ptr.ny = e.clientY / innerHeight * 2 - 1; const p = pick(e.clientX, e.clientY); H.press = press(e); if (p === undefined) { ptr.late = 1; trace(e); return; } ptr.late = 0; if (p) H.want = p; H.over = !!p; trace(e); }
+  // for a recording: every point the pointer went through, not only one a frame
+  function trace(e) { const R = A.rec; if (!R?.on || R.writing) return; const all = e.getCoalescedEvents?.() || []; for (const q of all.length ? all : [e]) { if (!R.fresh(q.timeStamp)) continue; ray.setFromCamera({ x: q.clientX / innerWidth * 2 - 1, y: 1 - q.clientY / innerHeight * 2 }, cam); const p = on ? on.pick(ray, toMM) : plain(); R.path(q.timeStamp, { ...here(), ...(p ? { x: p[0], y: p[1] } : {}), press: press(q) }); } }
   canvas.addEventListener('pointermove', e => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (pan?.two && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; panBy(x - pan.x, y - pan.y); view.td = clamp(pan.td * pan.d / d, .3, S.far || 7.5); pan.x = x; pan.y = y; return; }
@@ -183,7 +191,7 @@ async function start() {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(clamp(e.deltaY, -120, 120) * .0016), nd = clamp(view.td * k, .3, S.far || 7.5), f = 1 - nd / view.td, p = pick(e.clientX, e.clientY, true), q = H.down ? null : p; view.k = 9; if (q) { toWorld(v, q[0], q[1]); view.tx = clamp(view.tx + (v.x - view.tx) * f, ...LX()); view.ty = clamp(view.ty + (v.y - view.ty) * f, ...LY()); view.tz = f > 0 ? view.tz + (((on?.z(q) ?? 0) / 1000) - view.tz) * Math.min(1, f * 2.2) : view.tz * (1 + f * .8); } view.td = nd; }, { passive: false });
 
-  A.undo = () => { if (H.down) lift(); while (strokes.length) { const b = strokes.pop(); if (b ? b.undo() : sim.undo()) { sound.hit('tool_pickup', .15); renderer.resetState(); return; } } A.ui?.say('nothing to undo'); };
+  A.undo = () => { if (H.down) lift(); A.rec?.note('undo'); while (strokes.length) { const b = strokes.pop(); if (b ? b.undo() : sim.undo()) { sound.hit('tool_pickup', .15); renderer.resetState(); return; } } A.ui?.say('nothing to undo'); };
 
   // ── one frame ──
   function step(dt, now) {
@@ -191,7 +199,7 @@ async function start() {
     // the hand follows the pointer like an arm would: quick, never instant
     const k = H.down ? 1 - Math.exp(-dt * 34) : 1 - Math.exp(-dt * 16), old = [...H.pos]; H.pos = [H.pos[0] + (H.want[0] - H.pos[0]) * k, H.pos[1] + (H.want[1] - H.pos[1]) * k];
     let dx = H.pos[0] - old[0], dy = H.pos[1] - old[1], len = Math.hypot(dx, dy); H.spd = damp(H.spd, clamp(len / Math.max(dt, .004) / 900, 0, 1), 12, dt); if (len > .4) { const kk = clamp(len / 14, .08, .8); H.dir = nrm(H.dir[0] * (1 - kk) + dx / len * kk, H.dir[1] * (1 - kk) + dy / len * kk); }
-    if (H.swing > 0) { const was = H.swing; H.swing -= dt / .34; if (was > .45 && H.swing <= .45 && H.onHit) { c.b = [...H.pos]; const f = H.onHit; H.onHit = null; f(); } }
+    if (H.swing > 0) { const was = H.swing; H.swing -= dt / .34; if (was > .45 && H.swing <= .45 && H.onHit) { c.b = [...H.pos]; const f = H.onHit; H.onHit = null; chance(H.stroke * 1000 + (H.hits = (H.hits || 0) + 1)); f(); } }
     if (H.down) {
       H.held += dt; const n = Math.max(1, Math.min(8, Math.ceil(len / 45))); c.spd = H.spd; c.press = H.press; let a = old;
       for (let i = 1; i <= n; i++) { const b = [old[0] + dx * i / n, old[1] + dy * i / n]; c.a = a; c.b = b; c.len = len / n; c.dt = dt / n; c.dir = c.len > .05 ? nrm(b[0] - a[0], b[1] - a[1]) : [...H.dir]; if (on) { on.work(c, tool.id); a = b; continue; } if (S.back?.body && !inWall(b, -4) && tool.id !== 'peel' && tool.id !== 'banger') { if (!st.off) { st.off = 1; S.back.body.save(); renderer.resetState(); strokes.push(S.back.body); } S.back.body.work(c, tool.id); if (!inWall(b, c.size + 20)) { a = b; continue; } } if (tool.id === 'peel' && !st.on) break; tool.move?.(c); a = b; }
@@ -206,12 +214,33 @@ async function start() {
   }
   const nrm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
   let last = performance.now(), slow = 0, fast = 0;
-  A.frame = (dt, now) => { step(dt, now); const up = layers.tick(H.down ? 0 : 1); if (sim.flush(H.pos) || up) renderer.resetState(); wall.userData.u.uTime.value = now; renderer.render(scene, cam); };
+
+  // ── a take, for js/record.js: where everything was when it began, and how to do it all over ──
+  const here = () => ({ x: H.want[0], y: H.want[1], press: H.press, over: H.over, on, glass: on?.onGlass, chip: on?.chip }), LOOK = ['tx', 'ty', 'tz', 'td', 'tyaw', 'tpitch', 'k'], mix = (a, b, k) => a + (b - a) * k;
+  A.take = {
+    here, look: () => [...LOOK.map(k => view[k]), ptr.nx, ptr.ny, A.az, A.el], kit: () => ({ tool: tool.id, sizes: { ...A.sizes }, pows: { ...A.pows }, colour: A.colour, skin: hand.skin }),
+    end() { if (H.down) lift(); },
+    hold() { // copies are made as things change, so this costs next to nothing
+      if (H.down) lift(); H.stroke = H.hits = 0; sim.hold(); holdBodies(); const q = {}; for (const n in hand.want) q[n] = hand.bones[n].quaternion.clone();
+      return { kit: this.kit(), coats: coats(), az: A.az, el: A.el, on, now: A.now, H: { ...H, want: [...H.want], pos: [...H.pos], dir: [...H.dir] }, view: { ...view }, nx: ptr.nx, ny: ptr.ny, strokes: [...strokes], drips: drips.map(d => ({ ...d, p: [...d.p] })), stuck: hand.stuck.map(k => ({ ...k })), s: { ...hand.s, S: hand.s.S.clone() }, q, debris: debris.snapshot(), fallen: peel.snapshot(), flash: [flash.position.clone(), flash.intensity], deepest: A.deepest, deep: wall.userData.u.uDeep.value, touched: A.touched };
+    },
+    async back(s) {
+      ptr.late = 0; if (H.down) lift(); if (sim.take?.fresh) { Object.assign(A, s.coats); A.repaint(); } sim.back(); renderer.resetState(); backBodies(); renderer.resetState();
+      await this.use(s.kit); debris.restore(s.debris); peel.restore(s.fallen); for (const k of hand.stuck) scene.remove(k.m); hand.stuck = s.stuck; for (const k of hand.stuck) scene.add(k.m); drips.length = 0; drips.push(...s.drips); strokes.length = 0; strokes.push(...s.strokes);
+      hand.s = s.s; for (const n in s.q) hand.bones[n].quaternion.copy(s.q[n]); Object.assign(H, s.H); Object.assign(view, s.view); ptr.nx = s.nx; ptr.ny = s.ny; if (s.az !== A.az || s.el !== A.el) A.setSun(s.az, s.el); on = s.on; flash.position.copy(s.flash[0]); flash.intensity = s.flash[1]; A.deepest = s.deepest; wall.userData.u.uDeep.value = s.deep; A.touched = s.touched; A.now = s.now; sim.flush(H.pos); renderer.resetState();
+    },
+    async use(k) { A.sizes = { ...k.sizes }; A.pows = { ...k.pows }; A.colour = k.colour; if (hand.skin !== k.skin) hand.setSkin(k.skin); if (tool.id !== k.tool) { A.setTool(k.tool); await hand.setTool(tool); } },
+    async play(e) { if (e.k === 'down') { set(e); lower(); } else if (e.k === 'up') lift(); else if (e.k === 'kit') await this.use(e); else if (e.k === 'undo') A.undo(); else if (e.k === 'mend') { for (const b of [...S.bodies, S.back?.body]) b?.clear(); } else if (e.k === 'paint') { Object.assign(A, { shuffled: e.shuffled, onlyMine: e.onlyMine, mine: e.mine, thick: e.thick }); A.repaint(); } },
+    aim(a, b, k) { set(a); H.want = [mix(a.x, b.x, k), mix(a.y, b.y, k)]; H.press = mix(a.press, b.press, k); },
+    watch(a, b, k) { const v = a.map((x, i) => mix(x, b[i], k)), [nx, ny, az, el] = v.slice(LOOK.length); LOOK.forEach((n, i) => { view[n] = v[i]; }); ptr.nx = nx; ptr.ny = ny; if (az !== A.az || el !== A.el) A.setSun(az, el); },
+  };
+  function set(a) { H.want = [a.x, a.y]; H.press = a.press; H.over = a.over; if (H.down) return; on = a.on; if (on) { on.onGlass = a.glass; on.chip = a.chip; } }
+  A.frame = (dt, now, show = true) => { A.now = now; sim.clock = now * 1000; step(dt, now); const up = layers.tick(H.down ? 0 : 1); if (sim.flush(H.pos) || up) renderer.resetState(); wall.userData.u.uTime.value = now; if (show) renderer.render(scene, cam); };
   A.tickCount = 0;
   function loop(t) {
-    if (!A.manual) { const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); A.frame(dt, t / 1000); A.tickCount++; A.ui?.tick(t); A.rec?.frame(t);
+    if (!A.manual) { const raw = (t - last) / 1000; last = t; const dt = clamp(raw, .001, .05); if (A.rec?.on) for (let late = Math.min(raw, .6) - dt; late > .002; late -= .05) A.frame(Math.min(.05, late), t / 1000 - late, false); /* a take must not fall behind the clock, or the sound would */ A.frame(dt, t / 1000); A.tickCount++; A.ui?.tick(t); A.rec?.frame(t);
       // keep it smooth: drop the picture resolution a little if the card can't keep up
-      if (raw > .030) { slow++; fast = 0; } else { slow = Math.max(0, slow - .5); } if (slow > 45 && (A.dprScale || 1) > .55 && !A.rec?.on) { A.dprScale = (A.dprScale || 1) * .85; slow = 0; resize(); if (A.dprScale < .6 && qName !== 'light') A.ui?.say('Running slow. Light detail is under more'); } }
+      if (raw > .030) { slow++; fast = 0; } else { slow = Math.max(0, slow - .5); } if (slow > 45 && (A.dprScale || 1) > .55) { A.dprScale = (A.dprScale || 1) * .85; slow = 0; resize(); renderer.render(scene, cam); if (A.dprScale < .6 && qName !== 'light') A.ui?.say('Running slow. Light detail is under more'); } }
     requestAnimationFrame(loop);
   }
   A.ui = setupUI(A); A.setTool(Q.get('tool') || store.get('tool', 'scraper'));

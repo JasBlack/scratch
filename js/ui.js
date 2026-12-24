@@ -32,7 +32,9 @@ export function setupUI(A) {
 
   // photos
   const file = $('#file'); $('#add').onclick = () => file.click(); file.onchange = () => { add([...file.files]); file.value = ''; };
+  const busy = () => A.rec?.busy && (say(A.rec.writing ? 'Writing the video, one moment' : 'Stop the recording first'), true); // these can't be done over in a take
   async function add(files) {
+    if (busy()) return;
     files = files.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|avif|bmp|heic)$/i.test(f.name)); if (!files.length) return say('Those are not pictures. JPG, PNG and WebP work.');
     const room = A.layers.slots - A.DEF; if (files.length > room) { say(`Painting the first ${room}: that is the most the wall takes at once.`); files = files.slice(0, room); }
     say(files.length > 1 ? `Painting ${files.length} photos on` : 'Painting it on'); const got = [];
@@ -52,7 +54,7 @@ export function setupUI(A) {
   // more
   for (const p of document.querySelectorAll('button.panel-title')) p.onclick = () => { const s = p.parentElement.classList.toggle('shut'); p.querySelector('span').textContent = s ? '▸' : '▾'; };
   const seg = (root, val) => { for (const b of root.children) b.setAttribute('aria-pressed', (b.dataset.q || b.dataset.s || b.dataset.p) === val); };
-  seg($('#quality'), A.qName); $('#quality').onclick = e => { const q = e.target.closest('button')?.dataset.q; if (!q || q === A.qName) return; A.store.set('quality', q); say('Rebuilding the wall in ' + q + ' detail'); setTimeout(() => location.reload(), 500); };
+  seg($('#quality'), A.qName); $('#quality').onclick = e => { const q = e.target.closest('button')?.dataset.q; if (!q || q === A.qName) return; if (busy()) return seg($('#quality'), A.qName); A.store.set('quality', q); say('Rebuilding the wall in ' + q + ' detail'); setTimeout(() => location.reload(), 500); };
   const skins = A.hand.skins || []; $('#skin').parentElement.hidden = skins.length < 2; if (skins.length < 2) $('#skin').parentElement.style.display = 'none'; for (const s of skins) { const b = document.createElement('button'); b.type = 'button'; b.dataset.s = s; b.textContent = s; b.onclick = () => { A.hand.setSkin(s); A.store.set('skin', s); seg($('#skin'), s); }; $('#skin').append(b); } seg($('#skin'), A.hand.skin);
   const mute = () => { const m = A.sound.on; A.sound.mute(m); $('#mute').textContent = m ? 'sound off' : 'sound on'; $('#mute').setAttribute('aria-pressed', m); }; $('#mute').onclick = mute;
   const full = () => { document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => say('Full screen is blocked here')); }; $('#full').onclick = full;
@@ -65,7 +67,7 @@ export function setupUI(A) {
   // out
   const saveFile = A.saveFile = async (blob, name) => { try { const d = window.claude?.use && await window.claude.use('downloads'); if (d) { await d.save({ filename: name, data: blob }); return; } } catch (e) { if (e?.code !== 'unavailable') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   const save = () => { const { renderer, scene, cam } = A; const h = A.hand.group; if (h) h.visible = false; const d = renderer.getPixelRatio(); renderer.setPixelRatio(Math.min(3, 3200 / innerWidth)); renderer.setSize(innerWidth, innerHeight, false); renderer.render(scene, cam); canvas.toBlob(b => { saveFile(b, 'scratch.png'); say('Picture saved, without the hand'); }, 'image/png'); if (h) h.visible = true; renderer.setPixelRatio(d); renderer.setSize(innerWidth, innerHeight, false); };
-  $('#save').onclick = save; $('#undo').onclick = () => A.undo(); $('#fresh').onclick = () => { for (const b of [...A.street.bodies, A.street.back?.body]) b?.clear(); A.repaint(); say('Fresh paint, all ' + A.order.length + ' coats, and everything round it mended'); };
+  $('#save').onclick = save; $('#undo').onclick = () => A.undo(); $('#fresh').onclick = () => { A.fresh(); say('Fresh paint, all ' + A.order.length + ' coats, and everything round it mended'); };
   setupRecord(A, { say, saveFile, btn: $('#record'), text: $('#recText'), led: $('#ledRec') }); $('#record').onclick = () => A.rec.toggle();
 
   addEventListener('keydown', e => {
@@ -78,9 +80,9 @@ export function setupUI(A) {
 
   $('#place').onclick = e => { const p = e.target.closest('button')?.dataset.p; if (p) A.goto(+p); };
   // places and wall size
-  const go2 = async id => { if (id === A.street.id || A.moving) return; document.body.classList.add('moving'); seg($('#where'), id); await new Promise(r => setTimeout(r, 260)); try { await A.enter(id); } finally { document.body.classList.remove('moving'); seg($('#where'), A.street.id); } };
+  const go2 = async id => { if (id === A.street.id || A.moving) return; if (busy()) return seg($('#where'), A.street.id); document.body.classList.add('moving'); seg($('#where'), id); await new Promise(r => setTimeout(r, 260)); try { await A.enter(id); } finally { document.body.classList.remove('moving'); seg($('#where'), A.street.id); } };
   for (const [id, p] of Object.entries(PLACES)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = id; b.textContent = p.name; $('#where').append(b); } seg($('#where'), A.street.id); $('#where').onclick = e => { const p = e.target.closest('button')?.dataset.p; if (p) go2(p); };
-  seg($('#wallSize'), A.wallName); $('#wallSize').onclick = e => { const s = e.target.closest('button')?.dataset.s; if (!s || s === A.wallName) return; A.store.set('wall', s); say('Building a new wall'); const u = new URL(location.href); u.searchParams.delete('wall'); setTimeout(() => u.href === location.href ? location.reload() : location.replace(u), 500); };
+  seg($('#wallSize'), A.wallName); $('#wallSize').onclick = e => { const s = e.target.closest('button')?.dataset.s; if (!s || s === A.wallName) return; if (busy()) return seg($('#wallSize'), A.wallName); A.store.set('wall', s); say('Building a new wall'); const u = new URL(location.href); u.searchParams.delete('wall'); setTimeout(() => u.href === location.href ? location.reload() : location.replace(u), 500); };
   let lcdT = 0;
   const ui = {
     say, stack, light,
