@@ -131,7 +131,8 @@ void main(){
   }
   else if(uMode==3){                              // BALL: a round-nosed router bit held at one height leaves scallops
     float t; float d=seg(p,t);
-    float r2=uRad*uRad; float zc=uDepth;          // uDepth = absolute height of the bit's tip
+    float wall=0.; for(int i=0;i<5;i++){ vec2 q=uA+(i==0?vec2(0.):vec2(cos(float(i)*1.57),sin(float(i)*1.57))*uRad*.4); wall+=texelFetch(uBase,clamp(ivec2(q/uMM),ivec2(0),ivec2(uSize/uMM)-1),0).r*.2; }
+    float zc=wall-uDepth;                         // uDepth = how far the tip is sunk below the wall as this pass found it
     float z=zc+(d*d)/(2.*uLen)+.03*uT*sin(d*9.+uSeed);
     if(d<uRad&&z<h){ if(stone>0.) z=mix(h,z,.3); h=z; s=invS(p,h); mk.r=max(mk.r,.25); mk.a*=.2; }
   }

@@ -143,7 +143,7 @@ async function start() {
     spray(p, col = [.86, .91, .95]) { debris.puff(at(p, 8), [rnd(-.7, .7), rnd(-.3, .8), rnd(.2, .9)], { s0: .012, s1: .09, life: rnd(.25, .6), a: .3, c: col, g: 1.6 }); },
     spark(p, f = 1) { const w = at(p, 6); debris.spark(w, [(rnd(-1, 1) - c.dir[0]) * 1.8 * f, rnd(-.4, 2.4) * f, rnd(.3, 2.2) * f], rnd(.25, .8)); },
     loop: (n, g, r) => { keep[n] = 1; sound.set(n, clamp(g, 0, 1.1), r); }, hit: (n, g, r) => sound.hit(n, g, r, (c.b ? c.b[0] / MM_W - .5 : 0) * 1.2),
-    kick: k => { H.kick = Math.max(H.kick, k); }, shake: k => { view.shake = Math.max(view.shake, k); },
+    pump: v => { H.pump = v; }, kick: k => { H.kick = Math.max(H.kick, k); }, shake: k => { view.shake = Math.max(view.shake, k); },
     swing(fn) { if (H.swing > 0) return; H.swing = 1; H.onHit = fn; },
     drip(p, kind) { if (drips.length < 60) drips.push({ p: [...p], k: kind, r: c.size * (kind ? rnd(.7, 1.3) : .16), v: rnd(20, 60), life: kind ? rnd(2.2, 6) : rnd(1.5, 3.5), t: 0, w: rnd(9), depth: c.pow }); },
     flash(p) { flash.position.copy(at(p, 120)); flash.intensity = 60; },

@@ -129,7 +129,7 @@ const MAIN = /* glsl */`
   // finish
   float fresh=mk.r; col=mix(col,col*1.05+.035,fresh*.55); 
   col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*.75+.16,fresh*.12*smoothstep(.45,.8,vnoise(mm*.55)+.2*vnoise(mm*2.2)));
-  float ch=smoothstep(.32,1.,mk.g); vec3 burnt=mix(col*vec3(.62,.44,.28),vec3(.025,.02,.018)*(.7+.6*vnoise(mm*.8)),smoothstep(.35,.95,ch+.35*(vnoise(mm*.16)-.5))); col=mix(col,burnt,ch*.96);
+  float ch=smoothstep(.52,1.06,mk.g+.10*(vnoise(mm*.09)-.5)); col*=mix(vec3(1.),vec3(.90,.84,.74),smoothstep(.25,.6,mk.g)*step(0.,S.g)); vec3 burnt=mix(col*vec3(.62,.44,.28),vec3(.025,.02,.018)*(.7+.6*vnoise(mm*.8)),smoothstep(.35,.95,ch+.35*(vnoise(mm*.16)-.5))); col=mix(col,burnt,ch*.96);
   col*=1.-clamp(curv*1.1,0.,.5)*near; col+=clamp(-curv*.35,0.,.12)*near;                          // grime in the dips, wear on the lips
   col*=1.-crk*.7*(1.-.6*mk.a);
   float rough=gl; rough=mix(rough,.92,fresh*.8); rough=mix(rough,.5,mk.a*.8); rough=mix(rough,.9,ch); rough=mix(rough,uBase==2&&S.g<-.6?.62:.95,S.g<0.?1.:0.);
