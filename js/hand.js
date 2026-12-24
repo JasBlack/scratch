@@ -75,7 +75,7 @@ export class Hand {
     // swing: back, over, hit, rebound
     let sw = 0; if (H.swing > 0) { const x = 1 - H.swing; sw = x < .3 ? -Math.sin(x / .3 * 1.5708) : x < .55 ? -Math.cos((x - .3) / .25 * 1.5708) : Math.sin((x - .55) / .45 * Math.PI) * -.16; }
     const T = this.hold, F = H.frame; if (F) T.position.set(0, 0, 0); else toWorld(T.position, H.pos[0], H.pos[1], 0); T.position.z = s.z + s.kick * .012 + s.swap * .10; T.position.y += Math.sin(now * 1.3) * .0022 * idle - s.swap * .16; T.position.x += Math.sin(now * .9 + 1) * .0018 * idle + rnd(-bz - jig, bz + jig); T.position.y += rnd(-bz - jig, bz + jig);
-    s.away = damp(s.away || 0, !down && (view.d > 11.5 || s.faraway) ? 1 : 0, 5, dt); if (s.away > .001) T.position.add(V(.35, -1.3, .9).multiplyScalar(s.away)); this.group.visible = s.away < .97;
+    s.away = damp(s.away || 0, !down && (view.d > 11.5 || s.faraway) ? 1 : 0, 5, dt); const gone = V(.35, -1.3, .9).multiplyScalar(s.away > .001 ? s.away : 0); T.position.add(gone); this.group.visible = s.away < .97;
     let P, X; const ti = (h.tilt ?? 40) * Math.PI / 180;
     if (h.out) { P = V(...h.out).normalize(); X = V(1, 0, 0).applyAxisAngle(V(0, 0, 1), (h.roll || 0) * Math.PI / 180); X.addScaledVector(P, -X.dot(P)).normalize(); } else { P = V(Math.sin(face) * Math.sin(ti), -Math.cos(face) * Math.sin(ti), Math.cos(ti)); X = V(Math.cos(face), Math.sin(face), 0); if (h.edge) X.cross(P); }
     const Y = V().crossVectors(P, X), Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, P));
@@ -83,7 +83,7 @@ export class Hand {
     const Rz = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), s.phi), lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(-s.pitch + Math.sin(now * 1.1) * .008 * idle, -s.roll + Math.sin(now * .7) * .008 * idle, 0)), Q1 = lean.multiply(Rz).multiply(Q);
     { const n = V(0, 0, 1).applyQuaternion(Q1), nz = Math.max(.35, n.z), k = off > 0 ? (T.position.z - (H.z || 0) / 1000) / nz : -(this.cur.ball || 0); T.position.x += n.x * k; T.position.y += n.y * k; }
     // the way in: worked out as if the hand hung still, then the swing and the shaking ride on it
-    const gm = this.cur.grips.M, fq = F ? s.fq = !s.fq || k ? F.q.clone() : turnTo(s.fq, F.q, 10, 4.2, dt) : s.fq = null, pv = F ? V() : V(T.position.x, T.position.y, (H.z || 0) / 1000), at = F ? F.p : pv, hq = new THREE.Quaternion().setFromRotationMatrix(gm), hp = V().setFromMatrixPosition(gm);
+    const gm = this.cur.grips.M, fq = F ? s.fq = !s.fq || k ? F.q.clone() : turnTo(s.fq, F.q, 10, 4.2, dt) : s.fq = null, pv = F ? V() : V(T.position.x, T.position.y, (H.z || 0) / 1000), at = F ? F.p : pv.clone().sub(V(gone.x, gone.y, 0)), hq = new THREE.Quaternion().setFromRotationMatrix(gm), hp = V().setFromMatrixPosition(gm);
     const jump = k || !s.at || s.at.distanceTo(at) > .12; s.at = at.clone(); this.reach.look(at); const way = s.way = this.reach.find({ P: T.position, Q: Q1, pv, F, fq, hp, hq, tool: this.cur.out || [], wrist: h.wrist ?? .75, free: free(this.cur.id), back: off > 0, right: V(1, 0, 0).transformDirection(this.A.cam.matrixWorld), S: W => this.shoulder(W, view, F) }, s.way || { w: [0, 0, 0, 0] }, jump);
     s.w = k || !s.w ? [...way.w] : s.w.map((x, i) => x + clamp(damp(x, way.w[i], down ? 6 : 9, dt) - x, -2.6 * dt, 2.6 * dt));
     T.quaternion.copy(Q1); if (sw) { const pv = V(0, -.46, .10).applyQuaternion(Q1), sq = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(Q1), -sw * .62); T.position.add(pv).sub(pv.applyQuaternion(sq)); T.quaternion.premultiply(sq); }

@@ -1,6 +1,6 @@
 // How the arm gets to where the tool works without going through anything. The hand may turn round the spot and lean, the
 // elbow gives way, and of all the ways in the easiest one that is free is taken. What is in the way comes as a distance:
-// sculptures know theirs exactly, things in the place by the depth map of their front or their box.
+// sculptures know theirs exactly, things in the place by the depth map of their front.
 import * as THREE from 'three';
 import { toMM, clamp, MM_W } from './space.js';
 
@@ -16,7 +16,7 @@ export class Arm {
   // what could be in the way this frame
   look(at) {
     const A = this.A, L = this.near = []; for (const s of A.solids) if (s.root.position.distanceTo(at) < s.r / 1000 + 1.0) { s.root.updateMatrixWorld(true); L.push({ s, M: s.mesh.matrixWorld.clone().invert(), b: s.box.clone().multiplyScalar(.5) }); }
-    const on = A.on?.(); this.wall = on && Math.abs(at.x) < MM_W / 2000; for (const b of A.street?.bodies || []) { if (b.flat !== undefined) continue; const B = b.box; if (b === on) L.push({ h: b, B }); else if (B.max.y - B.min.y > .3 && B.max.z > .25 && B.distanceToPoint(at) < .9 && !B.containsPoint(at)) L.push({ B }); }
+    const on = A.on?.(); this.wall = on && Math.abs(at.x) < MM_W / 2000; for (const b of A.street?.bodies || []) { if (b.flat !== undefined) continue; const B = b.box; if (b === on) L.push({ h: b, B }); else if (B.max.y - B.min.y > .3 && B.max.z > .25 && B.distanceToPoint(at) < .9) L.push({ h: b, B }); }
   }
   // metres to the nearest thing, below 0 inside it
   d(p) {
