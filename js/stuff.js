@@ -6,8 +6,8 @@
 // k: four numbers the family reads as it likes, light: how easily it is knocked about
 export const STUFF = {
   // paint over steel: [metal, rust, enamel, how thin the undercoat is]
-  metal: { look: 'coat', a: [.36, .345, .33], b: [.60, .60, .61], k: [.95, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .030, chip: [.45, .45, .44] },
-  iron: { look: 'coat', a: [.36, .345, .33], b: [.50, .495, .49], k: [.9, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .006, chip: [.45, .45, .44] }, // thick: it chips but it does not give
+  metal: { look: 'coat', a: [.175, .172, .165], b: [.31, .305, .30], k: [.95, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .030, chip: [.45, .45, .44] },
+  iron: { look: 'coat', a: [.175, .172, .165], b: [.30, .295, .29], k: [.9, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .006, chip: [.45, .45, .44] }, // thick: it chips but it does not give
   enamel: { look: 'coat', a: [.035, .036, .045], b: [.33, .32, .31], k: [.85, .5, 1, 0], deep: .9, from: .26, to: .40, dent: .012, chip: [.86, .85, .80] },
   tin: { look: 'coat', a: [.80, .79, .76], b: [.80, .80, .81], k: [1, .06, 0, 1], deep: .2, from: .25, to: .7, dent: .012, chip: [.62, .62, .62], light: 3, thin: 1 },
   // bare metal: [how bright it is where it is fresh, rust in the pits, 0, 0]
@@ -84,8 +84,8 @@ export const SKIN = {
 export const LOOK = {
   coat: `{ r+=((vnoise(bMm*.55)-.5)*.10+(vnoise(bMm*2.)-.5)*.05)*step(.02,bDm.r); float en=mK.z, sc=smoothstep(.03,.22,r),pr=smoothstep(.30,.33,r),me=smoothstep(mix(.60,.36,max(en,mK.w)),mix(.64,.42,max(en,mK.w)),r); float br=mix(vnoise(vec2(bMm.x*.08,bMm.y*2.2)),vnoise(bMm*.35),en);
       vec3 mark=mix(bB*1.35+.07,mix(bB,vec3(.36,.36,.37),.75),en); bB=mix(bB,mark,sc*mix(.7,.45+.5*step(.45,vnoise(bMm*1.4)),en)); if(en>.5) bB=mix(bB,vec3(.88,.86,.80),smoothstep(.17,.25,r)*(1.-pr)*.6);
-      vec3 un=mA*(.85+.3*vnoise(bMm*.4)), ba=mB*(.8+.35*br); bB=mix(bB,un,pr); float ru=smoothstep(.52,.75,fbm(bMm*.05+5.))*smoothstep(.30,.36,r)*(1.-smoothstep(.60,.72,r)*(1.-en))*mK.y; bB=mix(bB,ba,me); bB=mix(bB,vec3(.24,.095,.035)*(.6+.8*vnoise(bMm*.9)),ru);
-      if(en>.5) bB*=1.-.35*smoothstep(.5,.62,vnoise(bMm*.16+3.))*me; me*=1.-ru*.9; bRo=mix(.85,mix(.33,.55,en),me); bRk=max(sc*mix(.5,.25,en),pr); bMt=mK.x; bMk=me;
+      vec3 un=mA*(.85+.3*vnoise(bMm*.4)), ba=mB*mix(.50+1.0*br,.8+.35*br,en); bB=mix(bB,un,pr); float ru=smoothstep(.52,.75,fbm(bMm*.05+5.))*smoothstep(.30,.36,r)*(1.-smoothstep(.60,.72,r)*(1.-en))*mK.y; bB=mix(bB,ba,me); bB=mix(bB,vec3(.24,.095,.035)*(.6+.8*vnoise(bMm*.9)),ru);
+      if(en>.5) bB*=1.-.35*smoothstep(.5,.62,vnoise(bMm*.16+3.))*me; me*=1.-ru*.9; bRo=mix(.85,mix(.74-.24*br,.55,en),me); bRk=max(sc*mix(.5,.25,en),pr); bMt=mK.x; bMk=me;
       float bn=smoothstep(.12,.9,bu); float bl=smoothstep(.10,.35,bu)*(1.-bn); if(en<.5&&bl>.01){ vec2 q=bMm+vnoise2(bMm*.2)*3.; vec3 v=bVor(q*.12), v2=bVor(q*.29+4.); float d1=1.-smoothstep(.30,.42,v.x), d2=(1.-smoothstep(.30,.42,v2.x))*(1.-d1); bHg-=(v.yz*d1*2.+v2.yz*d2*1.8)*bl; bB*=1.-.25*bl; } bBurn(bn,vec3(.018,.015,.013)); }`,
   bare: `{ r+=(vnoise(bMm*1.6)-.5)*.05*step(.02,bDm.r); float sc=smoothstep(.03,.20,r), sl=vnoise(vec2(dot(bMm,vec2(.8,.6))*.12,dot(bMm,vec2(-.6,.8))*2.6)); vec3 fr=mB*(.72+.5*sl); float ru=smoothstep(.55,.72,fbm(bMm*.09))*(1.-smoothstep(.3,.6,r))*mK.y; float f=sc*(1.-ru); bB=mix(bB,fr,f); bRo=mix(.26,.46,sl); bRk=f; bMt=1.; bMk=f;
       // heat colours the skin of clean steel: straw, purple, blue, then grey scale

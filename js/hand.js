@@ -104,7 +104,7 @@ export class Hand {
     this.sleeve.update(W, dirA, s.S, HQ); s.first = false;
   }
   // close to something, the hand does not go off to a wall far behind it
-  far(view) { return view.d < 2.6 && this.s.at.distanceTo(this.A.cam.position) > view.d + .9; }
+  far(view) { return view.d < 2.6 && this.s.at.distanceTo(this.A.cam.position) > Math.max(2.3, view.d + .9); }
   // the arm comes from where you stand: low, a little to the right, off the edge of the picture
   shoulder(W, view, F) {
     const on = this.A.on?.(), over = on && !on.vol && on.flat === undefined ? on.box.max.z + .4 : -9, hh = Math.tan(this.A.cam.fov * Math.PI / 360) * view.d, St = V(view.x + (W.x - view.x) * .55 + .20 + .1 * view.d, Math.min(view.y - hh - .1, W.y - .42), Math.max((view.z || 0) + Math.min(view.d * .42, .9), over)); if (F || Math.abs(view.yaw) > 1.3) { const c = Math.cos(view.yaw), n = Math.sin(view.yaw), x = W.x - view.x, z = W.z - view.z, a = x * c - z * n, b = x * n + z * c, X = a * .55 + .2 + .1 * view.d, Z = Math.max(Math.min(view.d * .42, .9), b + .22); St.x = view.x + X * c + Z * n; St.z = view.z - X * n + Z * c; } return St;
