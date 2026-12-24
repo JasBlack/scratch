@@ -7,6 +7,7 @@
 export const STUFF = {
   // paint over steel: [metal, rust, enamel, how thin the undercoat is]
   metal: { look: 'coat', a: [.36, .345, .33], b: [.60, .60, .61], k: [.95, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .030, chip: [.45, .45, .44] },
+  iron: { look: 'coat', a: [.36, .345, .33], b: [.50, .495, .49], k: [.9, .55, 0, 0], deep: .5, from: .25, to: .7, dent: .006, chip: [.45, .45, .44] }, // thick: it chips but it does not give
   enamel: { look: 'coat', a: [.035, .036, .045], b: [.33, .32, .31], k: [.85, .5, 1, 0], deep: .9, from: .26, to: .40, dent: .012, chip: [.86, .85, .80] },
   tin: { look: 'coat', a: [.80, .79, .76], b: [.80, .80, .81], k: [1, .06, 0, 1], deep: .2, from: .25, to: .7, dent: .012, chip: [.62, .62, .62], light: 3, thin: 1 },
   // bare metal: [how bright it is where it is fresh, rust in the pits, 0, 0]
@@ -16,7 +17,7 @@ export const STUFF = {
   cloth: { look: 'cloth', a: [.40, .345, .245], b: [.79, .695, .49], k: [1.35, 1, .55, 1], deep: 13, from: .50, to: 1, dent: .045, chip: [.72, .60, .30] },
   linen: { look: 'cloth', a: [.62, .56, .46], b: [.1, .1, .1], k: [1.0, 0, .3, 1], deep: 2, from: .5, to: 1, dent: .02, chip: [.72, .66, .55] },
   // dyed right through: [how white it goes under stress, how thick (1: a hole shows the dark inside), how it burns (0 brown, 1 sooty), gloss of melted stuff]
-  plastic: { look: 'solid', a: [.10, .082, .062], b: [.006, .006, .007], k: [.21, 1, .6, .13], deep: 3.2, from: .12, to: .95, dent: .016, chip: [.16, .14, .12], light: 1.4 },
+  plastic: { look: 'solid', a: [-1, 0, 0], b: [.006, .006, .007], k: [.21, 1, .6, .13], deep: 3.2, from: .12, to: .95, dent: .016, chip: [.16, .14, .12], light: 1.4 },
   pvc: { look: 'solid', a: [.86, .16, .018], b: [.02, .008, .004], k: [.42, 1, .8, .16], deep: 3.6, from: .12, to: .95, dent: .030, chip: [.95, .42, .14], light: 2, soft: 1 },
   rubber: { look: 'solid', a: [.017, .016, .0155], b: [.004, .004, .004], k: [.055, 0, 1, .30], deep: 6, from: .15, to: .9, dent: .020, chip: [.05, .05, .05], light: .5 },
   film: { look: 'film', a: [.10, .105, .085], b: [.02, .02, .018], k: [0, 0, 0, 0], deep: 0, from: .5, to: .6, dent: .050, chip: [.03, .035, .025], light: 4, thin: 1 },
@@ -36,8 +37,9 @@ export const STUFF = {
   inside: { look: 'glass', a: [.1, .1, .1], b: [.1, .1, .1], k: [0, 0, 0, 0], deep: 0, from: 0, to: 1, dent: 0, chip: [.5, .5, .5] },
   crt: { look: 'glass', a: [.62, .68, .67], b: [.80, .86, .85], k: [1, 0, 0, 0], deep: 0, from: 0, to: 1, dent: 0, chip: [.60, .66, .66] },
 };
+for (const k of Object.values(STUFF)) k.metal = k.look === 'coat' || k.look === 'bare';
 
-// a part is a material, or [material, other, rule]: the other one is used where the rule holds. A rule is GLSL. It knows
+// a part is a material, or [material, other, rule]: the other one is used where the rule holds (a third material and its rule may follow). A rule is GLSL. It knows
 // p (metres on the model as it stands, y up, z towards you) and c (the colour of the surface there).
 // '*' is every part of the model that has no name here. grain: where a rule holds the wood runs the other way
 const box = (x0, x1, y0, y1) => `(p.x>${x0.toFixed(3)}&&p.x<${x1.toFixed(3)}&&p.y>${y0.toFixed(3)}&&p.y<${y1.toFixed(3)})`, disc = (x, y, r) => `length(p.xy-vec2(${x.toFixed(3)},${y.toFixed(3)}))<${r.toFixed(3)}`;
@@ -45,22 +47,22 @@ const CANS = { '*': 'tin' };
 export const MADE = {
   armchair: { leather_mat: 'cloth', wood_mat: 'varnish', buttons_mat: 'chrome' },
   tv: { Glass: 'crt', glassBack: 'inside', Metal: 'chrome', '*': 'plastic' },
-  fridge: { '*': 'enamel' }, radiator: { cloth: 'linen', '*': 'metal' }, chair: { '*': 'varnish', grain: `p.y>.785||abs(p.y-.455)<.045` },
+  fridge: { '*': 'enamel' }, radiator: { cloth: 'linen', '*': 'iron' }, chair: { '*': 'varnish', grain: `p.y>.785||abs(p.y-.455)<.045` },
   door_old: { '*': 'paintwood' }, crate: { '*': 'oldwood' }, pallet: { '*': 'wood' }, door: { '*': ['metal', 'steel', box(-.425, -.32, .787, 1.09)] },
   painttin: CANS, painttin_open: CANS, can: CANS, can_beer: CANS, can_crushed: CANS, can_crushed_b: CANS, spraycan: { '*': ['tin', 'plastic', 'p.y>.097'] },
   trashbag: { '*': 'film' }, cardboard: { MAT_Paper_Decal: 'paper', '*': 'card' }, cone: { '*': 'pvc' }, tyres: { '*': 'rubber' },
   jersey: { '*': ['concrete', 'steel', 'c.r>c.g*1.42&&p.y>.33&&(p.x<-.58||p.y>.6&&p.x>-.33&&p.x<-.12)'] },
   trolley: { Material: 'chrome', 'Material.007': 'chrome', 'Material.004': 'steel', 'Material.011': 'rubber', 'Material.012': 'rubber', 'Material.003': 'rubber', '*': 'plastic' },
-  barrel: { '*': 'metal' }, barrel_b: { '*': 'metal' }, barrel_c: { '*': 'metal' }, dumpster: { '*': ['metal', 'plastic', 'p.y>1.19||(p.x>0.&&p.y>1.045)'] }, drainpipe: { '*': 'metal' }, shutter: { '*': 'metal' },
+  barrel: { '*': 'metal' }, barrel_b: { '*': 'metal' }, barrel_c: { '*': 'metal' }, dumpster: { '*': ['metal', 'plastic', 'p.y>1.18&&c.g<.045'] }, drainpipe: { '*': 'metal' }, shutter: { '*': 'metal' },
   shutter_graffiti: { '*': ['stone', 'metal', box(-1.30, 1.12, -1, 2.45) + '||' + box(-1.37, 1.24, 2.4, 2.78)] },
   ebox: { '*': ['whitebrick', 'metal', box(-.47, .54, .155, 1.2) + '||p.y>1.19'] }, signalbox: { '*': ['metal', 'plastic', box(-.285, -.22, .43, .65)] },
   container: { container_floor: 'oldwood', '*': 'metal' }, bogie: { '*': 'steel' }, track: { sleeper_wood: 'oldwood', '*': 'steel' },
-  van: { bodypaint: 'metal', windscreen: 'glass', '*': ['plastic', 'rubber', `(${disc(-1.66, .36, .39)}&&!(${disc(-1.66, .36, .215)}))||(${disc(1.467, .36, .39)}&&!(${disc(1.467, .36, .215)}))`] },
+  van: { bodypaint: 'metal', windscreen: 'glass', '*': ['plastic', 'rubber', `(${disc(-1.66, .36, .39)}&&!(${disc(-1.66, .36, .18)}))||(${disc(1.467, .36, .39)}&&!(${disc(1.467, .36, .18)}))`, 'metal', `${disc(-1.66, .36, .18)}||${disc(1.467, .36, .18)}`] },
   car: { bodypaint: 'metal', car_glass: 'glass', car_trim: ['plastic', 'chrome', 'abs(p.x)>1.8&&p.y<.6'], '*': ['steel', 'rubber', `(${disc(-1.38, .31, .36)}&&!(${disc(-1.38, .31, .195)}))||(${disc(1.087, .31, .36)}&&!(${disc(1.087, .31, .195)}))`] },
   bench: { '*': ['varnish', 'metal', 'p.y<.36'], grain: 'p.y>=.0' },
 };
-// what the part of a model with this name is made of: { kinds: [one, other?], rule, grain }
-export function madeOf(model, part, fallback = 'metal') { const M = MADE[model], k = M?.[part] ?? M?.['*'] ?? fallback, [a, b, rule] = Array.isArray(k) ? k : [k]; return { kinds: b ? [a, b] : [a], rule: b ? rule : '', grain: M?.grain || '' }; }
+// what the part of a model with this name is made of: { kinds: [one, other?, third?], rule, rule2, grain }
+export function madeOf(model, part, fallback = 'metal') { const M = MADE[model], k = M?.[part] ?? M?.['*'] ?? fallback, [a, b, rule, d, rule2] = Array.isArray(k) ? k : [k]; return { kinds: [a, b, d].filter(Boolean), rule: b ? rule : '', rule2: d ? rule2 : '', grain: M?.grain || '' }; }
 
 // ── how it looks where it is hurt ──
 // All of it runs on: r how deep the cut is (0..1, its edge already broken up), bDm the raw map (r cut, g dent, b wet, a burnt),
@@ -84,11 +86,11 @@ export const LOOK = {
       vec3 mark=mix(bB*1.35+.07,mix(bB,vec3(.36,.36,.37),.75),en); bB=mix(bB,mark,sc*mix(.7,.45+.5*step(.45,vnoise(bMm*1.4)),en)); if(en>.5) bB=mix(bB,vec3(.88,.86,.80),smoothstep(.17,.25,r)*(1.-pr)*.6);
       vec3 un=mA*(.85+.3*vnoise(bMm*.4)), ba=mB*(.8+.35*br); bB=mix(bB,un,pr); float ru=smoothstep(.52,.75,fbm(bMm*.05+5.))*smoothstep(.30,.36,r)*(1.-smoothstep(.60,.72,r)*(1.-en))*mK.y; bB=mix(bB,ba,me); bB=mix(bB,vec3(.24,.095,.035)*(.6+.8*vnoise(bMm*.9)),ru);
       if(en>.5) bB*=1.-.35*smoothstep(.5,.62,vnoise(bMm*.16+3.))*me; me*=1.-ru*.9; bRo=mix(.85,mix(.33,.55,en),me); bRk=max(sc*mix(.5,.25,en),pr); bMt=mK.x; bMk=me;
-      float bn=smoothstep(.12,.9,bu); float bl=smoothstep(.10,.35,bu)*(1.-bn); if(en<.5) bHg+=bNg(bMm*.22)*bl*1.1; bBurn(bn,vec3(.018,.015,.013)); }`,
+      float bn=smoothstep(.12,.9,bu); float bl=smoothstep(.10,.35,bu)*(1.-bn); if(en<.5&&bl>.01){ vec2 q=bMm+vnoise2(bMm*.2)*3.; vec3 v=bVor(q*.12), v2=bVor(q*.29+4.); float d1=1.-smoothstep(.30,.42,v.x), d2=(1.-smoothstep(.30,.42,v2.x))*(1.-d1); bHg-=(v.yz*d1*2.+v2.yz*d2*1.8)*bl; bB*=1.-.25*bl; } bBurn(bn,vec3(.018,.015,.013)); }`,
   bare: `{ r+=(vnoise(bMm*1.6)-.5)*.05*step(.02,bDm.r); float sc=smoothstep(.03,.20,r), sl=vnoise(vec2(dot(bMm,vec2(.8,.6))*.12,dot(bMm,vec2(-.6,.8))*2.6)); vec3 fr=mB*(.72+.5*sl); float ru=smoothstep(.55,.72,fbm(bMm*.09))*(1.-smoothstep(.3,.6,r))*mK.y; float f=sc*(1.-ru); bB=mix(bB,fr,f); bRo=mix(.26,.46,sl); bRk=f; bMt=1.; bMk=f;
       // heat colours the skin of clean steel: straw, purple, blue, then grey scale
       vec3 t=mix(vec3(1.),vec3(1.,.80,.42),smoothstep(.06,.18,bu)); t=mix(t,vec3(.62,.36,.60),smoothstep(.20,.32,bu)); t=mix(t,vec3(.28,.40,.72),smoothstep(.34,.46,bu)); t=mix(t,vec3(.42,.46,.48),smoothstep(.5,.65,bu)); bB*=mix(vec3(1.),t,max(f,mK.x*.35)); bBurn(smoothstep(.62,1.,bu)*.85,vec3(.05,.045,.042)); }`,
-  solid: `{ r+=((vnoise(bMm*.8)-.5)*.05+(vnoise(bMm*3.)-.5)*.05)*step(.02,bDm.r); float str=vnoise(vec2(bMm.x+bMm.y,bMm.x-bMm.y)*vec2(.9,1.1)), f3=vnoise(bMm*4.7), sc=smoothstep(.02,.15,r); if(mK.x<.1) bB=mix(bB,mA*(1.5+1.2*str),sc*.8); float in_=smoothstep(.22,.42,r), thr=mK.y*smoothstep(.90,.95,r);
+  solid: `{ if(mA.x<0.) mA=(bB+.004)*1.12; r+=((vnoise(bMm*.8)-.5)*.05+(vnoise(bMm*3.)-.5)*.05)*step(.02,bDm.r); float str=vnoise(vec2(bMm.x+bMm.y,bMm.x-bMm.y)*vec2(.9,1.1)), f3=vnoise(bMm*4.7), sc=smoothstep(.02,.15,r); if(mK.x<.1) bB=mix(bB,mA*(1.5+1.2*str),sc*.8); float in_=smoothstep(.22,.42,r), thr=mK.y*smoothstep(.90,.95,r);
       vec3 wh=bB+(1.-bB)*mK.x*(.35+.65*str)*(.7+.6*f3); bB=mix(bB,wh,sc*(1.-in_*.75)); vec3 co=mA*(.8+.35*f3); bB=mix(bB,co+(1.-co)*mK.x*(.16+.30*f3*str),in_); bB=mix(bB,mB,thr); bRo=mix(.62,.78,f3); bRk=sc*.9;
       bHg+=bNg(bMm*2.1)*sc*.35*(1.-thr)*bFade(.5);
       // hot plastic goes glossy, sags in drips, blisters, then turns black
@@ -120,7 +122,7 @@ export const LOOK = {
       vec3 wo=mix(mA,mB,pt>.5?1.:smoothstep(.2,.8,r)); wo*=(.74+.42*fi)*(1.-.30*lat)*(.88+.24*f2); wo=mix(wo,wo*vec3(1.12,1.10,1.02)+.03,smoothstep(.62,.8,vnoise(vec2(g.x*.09,g.y*2.4)+31.))*.6); bB=mix(bB,mA*(.86+.24*vnoise(bMm*.5)),raw*pt); bB=mix(bB,wo,wd); bRo=.88; bRk=raw; bMk=raw; bMt=0.;
       vec2 gn=bNg(vec2(g.x*.05,g.y*1.4))*vec2(.05,1.4)*.30; bHg+=mix(gn,gn.yx,bGr)*wd*bFade(.8);
       // toasted, brown, then char that splits into scales
-      if(bu>.02){ float t=smoothstep(.04,.40,bu+(fi-.5)*.12),c=smoothstep(.40,.68,bu+(fi-.5)*.14); bB=mix(bB,bB*vec3(.62,.40,.22),t*.85); vec3 v=bVor(vec2(g.x*.055,g.y*.13)+vnoise2(bMm*.05)); float cr=smoothstep(.10,.02,v.y)*smoothstep(.62,.9,bu); bB=mix(bB,vec3(.017,.015,.014)*(.7+.9*f2),c); bB=mix(bB,vec3(.07,.066,.062),smoothstep(.62,.75,vnoise(bMm*.8))*smoothstep(.85,1.,bu)*.35); bB*=1.-.85*cr; bHg+=bNg(bMm*vec2(.12,.12))*c*.9; bRo=mix(bRo,.8,c); bRk=max(bRk,c); } }`,
+      if(bu>.02){ float t=smoothstep(.04,.40,bu+(fi-.5)*.12),c=smoothstep(.40,.68,bu+(fi-.5)*.14); bB=mix(bB,bB*vec3(.62,.40,.22),t*.85); vec3 v=bVor(vec2(g.x*.055,g.y*.13)+vnoise2(bMm*.05)); float cr=smoothstep(.10,.02,v.y)*smoothstep(.62,.9,bu); bB=mix(bB,vec3(.017,.015,.014)*(.7+.9*f2),c); bB=mix(bB,vec3(.07,.066,.062),smoothstep(.62,.75,vnoise(bMm*.8))*smoothstep(.85,1.,bu)*.35); bB*=1.-.85*cr; bHg+=bNg(bMm*vec2(.12,.12))*c*.9; bRo=mix(bRo,.8,c); bRk=max(bRk,c); bDark=max(bDark,c*.45); } }`,
   card: `{ float fz=1.-abs(2.*vnoise(bMm*vec2(1.1,2.3)+vnoise2(bMm*.7)*2.)-1.), n4=vnoise(bMm*3.9), sc=smoothstep(.03,.16,r); r+=(vnoise(bMm*vec2(.16,.22)+5.)-.5)*.10*smoothstep(.12,.3,bDm.r); float tr=smoothstep(.24,.27,r), wh=smoothstep(.17,.24,r)*(1.-smoothstep(.27,.36,r)), fl=smoothstep(.40,.44,r), in_=smoothstep(.62,.66,r), ho=smoothstep(.90,.93,r);
       bB=mix(bB,bB*1.18+.05*fz,sc*.7*bFade(.6)); bHg+=(bNg(bMm*vec2(1.2,2.))*.22+bNg(bMm*3.3)*.07)*sc*bFade(.5);
       if(mK.x<1.){ if(r>.5) discard; bB=mix(bB,vec3(.8,.78,.73),wh); } else { float ph=bMm.x*6.2832/mK.x+vnoise(bMm*vec2(0.,.05))*.7, cs=cos(ph); vec3 kr=mA*(.80+.25*vnoise(bMm*vec2(.5,.9))+.10*n4), flu=kr*(.46+.50*smoothstep(-1.,.8,cs)); bB=mix(bB,mix(kr*1.18,vec3(.80,.70,.55),.5)*(.8+.3*fz),wh); bB=mix(bB,kr*.86,tr*(1.-fl)*.6); bB=mix(bB,flu,tr); bHg+=vec2(-sin(ph)*1.15,0.)*tr*(1.-in_); bB=mix(bB,kr*.62,in_*(.6+.4*step(.0,cs))); bB=mix(bB,mB*.12,ho); bDark=max(bDark,.8*ho); }
