@@ -57,7 +57,7 @@ export function makePlaces(scene, A) {
     const up = P.build(kit); S.range = [-MM_W / 2000 - 3, MM_W / 2000 + (S.reach || 5.5)]; S.spots = P.spots.map(([name, x, y, z, d]) => ({ name, x: X(x), y, z, d }));
     const s = A.store.get('sun-' + id, P.sun); A.setSun(s[0], s[1]);
     // where sculptures may float, how far you may walk, and whether you can look round freely
-    S.stands = (P.stands || []).map(([x, y, z]) => new THREE.Vector3(X(x), y, z)); S.walk = P.walk ? { x: P.walk.x.map(X), z: [...P.walk.z] } : null; S.all = !!P.all;
+    S.stands = (P.stands || []).map(([x, y, z]) => new THREE.Vector3(X(x), y, z)); S.walk = P.walk ? { x: P.walk.x.map(X), z: [P.walk.z[0], Math.min(P.walk.z[1], (S.deep || 99) - .1)] } : null; S.all = !!P.all;
     await Promise.all([up, A.setSky(P)]); S.seen?.(A.sky);
   };
   const empty = () => { for (const b of [...S.bodies, S.back?.body]) b?.dispose(); scene.remove(g); const T = new Set(); g.traverse(m => { if (!m.isMesh) return; m.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m.material[k]) T.add(m.material[k]); m.material.dispose(); }); T.forEach(t => t.dispose()); for (const t of S.own) t.dispose(); for (const k in mats) delete mats[k]; g = null; };
