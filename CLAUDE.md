@@ -25,6 +25,7 @@ Part of the JAS.BLACK tool family. Static site, no build, no dependencies to ins
 Rules
 - Wall units are mm, origin bottom left. World units are metres. The wall is 1920, 3840 or 5760 mm wide: read `MM_W`, `MM_H`, `WALL_Y` from `js/space.js` when you use them, never copy them at load.
 - A tool's `size` is half the width of its real edge in mm. The mark, the model and the number in the panel must agree.
+- `js/poses.js` has the solved grip of most tools and wins over `HOLD` in `js/held.js`. To change one, edit `tools/grips/spec.js`, run the solver there, paste the result, and look at it from four sides. Peel, key, coin and claws still close by themselves:
 - A grip in `js/held.js` is where the handle lies in the hand (`dir`, `x`, `c`, `at`) and where each finger goes (`fingers`, `thumb`). `js/grip.js` presses the tool out of the palm and closes the fingers on the real surface, so check it by looking, from the side too. `to2` is where a finger goes when it presses a trigger or nozzle, `bore` is where the spray comes out.
 - `c.surface()` is a frame or two old and only knows the wall round the hand. Depth that matters is measured in the shader.
 - `css/family.css` and `js/family.js` come from the family kit. Change them there, not here.
@@ -34,3 +35,4 @@ Rules
 - Anything new that changes the picture has to be in the take: in `A.take.hold()` and `back()` if it is state, a `A.rec?.note()` if it is something the user does. Use `rnd` for chance and `sim.clock` for time, not `Math.random` and `performance.now()`.
 - After raw WebGL calls, call `renderer.resetState()`.
 - Test addresses: `?q=light|high|ultra&photo=1024|2048&sim=2048&tool=key&place=street|underpass|yard|room|gallery&wall=small|full|mural`. For video: `codec=vp09.00.51.08` where H.264 is missing, `long=640` for a small one
+- The bare rim round the paint is see-through (`W.open` in `js/wall.js`): you see the building's own wall with the crust's shadow on it, so no rectangle shows. Marks on the rim must fade out before the panel's edge.

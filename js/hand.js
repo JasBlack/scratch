@@ -5,6 +5,7 @@ import { GripSolver, Cloud, sample } from './grip.js';
 import { Sleeve } from './sleeve.js';
 import { Arm, outline, free } from './arm.js';
 import { HOLD, buildTool } from './held.js';
+import { POSE } from './poses.js';
 import { toWorld, clamp, damp, rnd } from './space.js';
 
 const V = (...a) => new THREE.Vector3(...a), FING = ['index', 'middle', 'ring', 'little'], ONE = V(1, 1, 1);
@@ -36,8 +37,13 @@ export class Hand {
   }
   async setTool(tool) {
     this.tool = tool; if (!this.loaded) return; const o = await this.getTool(tool.id, tool.model); await o.p; if (this.tool !== tool) return;
-    this.hold.clear(); this.hold.add(o.g); this.cur = o; if (!o.grips) { o.cloud = sample(o.g, V(...(o.h.at || [0, 0, 0])).sub(V(...(o.h.bore || [0, 0, 0]))), .17); o.grips = this.grip(o.h, o.cloud); o.out = outline(o.cloud); } this.s.swap = 1;
+    this.hold.clear(); this.hold.add(o.g); this.cur = o; if (!o.grips) { o.cloud = sample(o.g, V(...(o.h.at || [0, 0, 0])).sub(V(...(o.h.bore || [0, 0, 0]))), .17); o.grips = POSE[tool.id] ? this.posed(POSE[tool.id]) : this.grip(o.h, o.cloud); o.out = outline(o.cloud); } this.s.swap = 1;
     for (const n in o.grips.q) (this.want ||= {})[n] = o.grips.q[n]; if (this.s.first) for (const n in this.want) this.bones[n].quaternion.copy(this.want[n]);
+  }
+  // a grip that was solved beforehand (js/poses.js)
+  posed({ m, j, k }) {
+    const S = this.solver, D = Math.PI / 180, set = j => { const q = {}; FING.forEach((f, i) => { const a = j.slice(1 + i * 4, 5 + i * 4); q[f + '_0'] = S.flex(f + '_0', j[0] * [0, 0, .45, 1][i]); q[f + '_1'] = S.flex(f + '_1', a[0], a[1]); q[f + '_2'] = S.flex(f + '_2', a[2]); q[f + '_3'] = S.flex(f + '_3', a[3]); }); const t = j.slice(17); q.thumb_0 = S.b.thumb_0.q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(t[0] * D, t[1] * D, t[2] * D))); q.thumb_1 = S.flex('thumb_1', t[3]); q.thumb_2 = S.flex('thumb_2', t[4]); return q; };
+    const M = new THREE.Matrix4().compose(V(m[0], m[1], m[2]).multiplyScalar(.001), new THREE.Quaternion(m[3], m[4], m[5], m[6]).normalize(), V(1, 1, 1)); return { q: set(j), q2: k ? set(k) : {}, tool: M, M: M.clone().invert(), log: {} };
   }
   // ── how the hand closes round this tool: it rests on the palm, the fingers close until they touch its real surface ──
   grip(h, pts = []) {

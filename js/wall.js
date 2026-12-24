@@ -13,7 +13,7 @@ export function makeWall(sim, layers, quality) {
     uRef: { value: sim.N * sim.T }, uDeep: { value: 2 }, uSunDir: { value: new THREE.Vector3(.5, .5, .5) }, uRelief: { value: 1.6 }, uUnder: { value: .2 }, uTime: { value: 0 },
     uPhotoPx: { value: new THREE.Vector2(layers.w, layers.h) },
   };
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 0, clearcoat: 0 });
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, metalness: 0, clearcoat: 0, transparent: true }); // see-through only where the wall is bare and nobody worked on it: there you see the building itself
   mat.defines = { ...mat.defines, USE_UV: '', LINEARF: sim.floatLinear ? 1 : 0, STEPS_P: quality.parallax, STEPS_S: quality.shadow };
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
@@ -27,10 +27,11 @@ export function makeWall(sim, layers, quality) {
     f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\( directionalLight, directLight \);/, 'getDirectionalLightInfo( directionalLight, directLight ); if(UNROLLED_LOOP_INDEX==0) directLight.color*=W.sun;').replace(/getSpotLightInfo\( spotLight, geometryPosition, directLight \);/, 'getSpotLightInfo( spotLight, geometryPosition, directLight ); if(UNROLLED_LOOP_INDEX==0) directLight.color*=W.sun;'));
     f = f.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=W.ao; reflectedLight.indirectSpecular*=W.ao*W.ao; reflectedLight.directDiffuse*=mix(1.,W.ao,.35);');
     f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=W.glow;');
+    f = f.replace('#include <opaque_fragment>', 'float seen=mix(1.,W.shade,W.open); outgoingLight*=(1.-W.open)/max(seen,1e-3); diffuseColor.a=seen;\n#include <opaque_fragment>');
     sh.fragmentShader = f;
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MM_W / 1000, MM_H / 1000), mat);
-  mesh.receiveShadow = true; mesh.name = 'wall'; mesh.userData.u = u; return mesh;
+  mesh.receiveShadow = true; mesh.renderOrder = -1; mesh.name = 'wall'; mesh.userData.u = u; return mesh;
 }
 
 const PARS = /* glsl */`
@@ -38,7 +39,7 @@ precision highp sampler2DArray;
 varying vec3 vW;
 uniform sampler2D uState,uMarks,uCoat,uLowT,uTable,uBrick,uBrickN; uniform sampler2DArray uPhotos,uSmall;
 uniform vec2 uDims,uSizeMM,uPhotoPx; uniform float uN,uT,uRef,uDeep,uRelief,uUnder,uTime,uBrickMM; uniform vec3 uSunDir; uniform vec4 uLamp; uniform int uBase; uniform vec3 uTint;
-struct WallHit{ vec3 col; vec3 n; float rough,ao,sun,metal; vec3 glow; } W;
+struct WallHit{ vec3 col; vec3 n; float rough,ao,sun,metal,open,shade; vec3 glow; } W;
 ${NOISE}
 vec2 st(vec2 uv){
 #if LINEARF==1
@@ -136,6 +137,9 @@ const MAIN = /* glsl */`
   rough+=(vnoise(mm*.09)-.5)*.16;
   col=mix(col,lin(ct.rgb),ct.a); rough=mix(rough,.34,ct.a*.8);
   float wet=mk.b; col*=1.-.38*wet; rough=mix(rough,.09+.12*vnoise(mm*.6),wet*.92); n=normalize(mix(n,vec3(0.,0.,1.),wet*.35));
+  // the bare rim round the paint is the building's own wall, with the shadow of the crust on it
+  { vec2 rim=min(uv,1.-uv)*uSizeMM; float d=min(rim.x,rim.y), bare=smoothstep(-1.3,-1.5,S.g); float idle=(1.-smoothstep(.23,.34,mk.r)*(.12+.42*vnoise(mm*.13)))*(1.-smoothstep(0.,.12,mk.g))*(1.-smoothstep(0.,.12,mk.b))*(1.-smoothstep(0.,.12,mk.a)); // rubbed, burnt, wet and dented spots
+    W.open=bare*(1.-smoothstep(0.,.55,ct.a))*max(idle,1.-smoothstep(1.,10.+22.*vnoise(mm*.07),d)); W.shade=(1.-pow(mix(1.,ao,.85)*mix(1.,sun,.5),.4545))*smoothstep(0.,14.,d); } // laid over the finished picture, so in its brightness curve
   W.col=col; W.n=n; W.rough=clamp(rough,.06,1.); W.ao=ao; W.sun=sun; W.glow=vec3(0.); W.metal=uBase==2?smoothstep(-.4,-1.,S.g)*.35*(1.-ct.a)*(1.-ch):0.;
 }
 `;

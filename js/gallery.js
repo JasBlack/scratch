@@ -21,7 +21,7 @@ uniform sampler2D uState,uTable; uniform sampler2DArray uSmall; uniform vec2 uDi
 // what the polished floor mirrors: the room as a box with its picture on the walls, the paint as it is now, the sculptures as soft balls
 vec3 mirror(vec3 p,vec3 r,float ro){ vec3 a=vec3(-5.9,0.,-.05),b=vec3(5.9,4.8,9.6),t3=max((a-p)/r,(b-p)/r); float t=min(t3.x,min(t3.y,t3.z)); vec3 h=p+r*t,d=h-vec3(0.,1.7,4.8); float w=t*ro*ro*2.2+.01, lod=log2(1.+w/length(d)*163.); d=normalize(d);
   vec3 c=textureLod(uPano,vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5),lod).rgb;
-  if(h.z<0.&&t==t3.z){ vec2 q=(h.xy-uPic.xy)/uPic.zw, e=.5-abs(q-.5); float in_=smoothstep(-w,w,min(e.x*uPic.z,e.y*uPic.w)); if(in_>0.){ vec3 k=vec3(0.); for(int i=-2;i<=2;i++){ vec2 g=clamp(q+vec2(float(i)*w*.55,float(i&1)*w*.4)/uPic.zw,.002,.998); float s=texelFetch(uState,ivec2(g*uDims),0).g; k+=s>0.?pow(texture(uSmall,vec3(g,floor(texelFetch(uTable,ivec2(int(min(floor(s),uN-1.)),0),0).r*255.+.5))).rgb,vec3(2.2)):vec3(.55); } k*=.2; c=mix(c,k*.92,in_); } }
+  if(h.z<0.&&t==t3.z){ vec2 q=(h.xy-uPic.xy)/uPic.zw, e=.5-abs(q-.5); float in_=smoothstep(-w,w,min(e.x*uPic.z,e.y*uPic.w)); if(in_>0.){ vec3 k=vec3(0.); for(int i=-2;i<=2;i++){ vec2 g=clamp(q+vec2(float(i)*w*.55,float(i&1)*w*.4)/uPic.zw,.002,.998); float s=texelFetch(uState,ivec2(g*uDims),0).g; k+=s>0.?pow(texture(uSmall,vec3(g,floor(texelFetch(uTable,ivec2(int(min(floor(s),uN-1.)),0),0).r*255.+.5))).rgb,vec3(2.2)):c*1.087; } k*=.2; c=mix(c,k*.92,in_); } }
   for(int i=0;i<5;i++){ vec4 o=uBalls[i]; if(o.w<=0.) continue; float m=dot(o.xyz-p,r); if(m<0.) continue; float q=length(p+r*m-o.xyz), s=m*ro*ro*1.5+.12; c=mix(c,vec3(.20,.195,.19),.85*smoothstep(o.w+s*.5,o.w-s,q)); }
   return c; }
 `;
