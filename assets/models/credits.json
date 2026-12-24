@@ -692,5 +692,102 @@
   "licenseUrl": "",
   "source": "",
   "changes": ""
+ },
+ {
+  "file": "tex/limewash_albedo.webp",
+  "title": "Plaster 002",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://ambientcg.com/view?id=Plaster002",
+  "changes": "Resized to 2048 px, a little less colour.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/limewash_normal.webp",
+  "title": "Plaster 002",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://ambientcg.com/view?id=Plaster002",
+  "changes": "Resized to 2048 px.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/polished_albedo.webp",
+  "title": "Polished Concrete 01",
+  "author": "cgbookcase.com",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.cgbookcase.com/textures/polished-concrete-01",
+  "changes": "Resized to 2048 px, a little lighter.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/polished_normal.webp",
+  "title": "Polished Concrete 01",
+  "author": "cgbookcase.com",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.cgbookcase.com/textures/polished-concrete-01",
+  "changes": "Resized to 2048 px.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/boarded_albedo.webp",
+  "title": "Concrete 044 A",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://ambientcg.com/view?id=Concrete044A",
+  "changes": "Resized to 1024 px, made lighter.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/boarded_normal.webp",
+  "title": "Concrete 044 A",
+  "author": "ambientCG",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://ambientcg.com/view?id=Concrete044A",
+  "changes": "Resized to 1024 px.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "tex/oak_albedo.webp",
+  "title": "American Oak 1",
+  "author": "ShareTextures",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.sharetextures.com/",
+  "changes": "Resized to 1024 px.",
+  "verification": "Licence read from the MatSynth dataset metadata."
+ },
+ {
+  "file": "models/gallery.glb",
+  "title": "Gallery room",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": "Made for this tool, modelled and lit in Blender."
+ },
+ {
+  "file": "tex/gallery_light.webp",
+  "title": "Gallery room, baked daylight",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": "Made for this tool, modelled and lit in Blender."
+ },
+ {
+  "file": "env/gallery.hdr",
+  "title": "Gallery room, panorama",
+  "author": "made for this project",
+  "license": "MIT",
+  "licenseUrl": "",
+  "source": "",
+  "changes": "Made for this tool, modelled and lit in Blender."
  }
 ]

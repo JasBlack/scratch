@@ -12,6 +12,7 @@ Part of the JAS.BLACK tool family. Static site, no build, no dependencies to ins
 - `js/layers.js`, `js/bc1.worker.js` photos packed into one compressed texture array
 - `js/hand.js`, `js/grip.js`, `js/held.js`, `js/sleeve.js` the hand, how it grips, what it holds
 - `js/places.js` the five places: building, light, things in them (`PLACES`)
+- `js/gallery.js` the gallery's surfaces and mirror floor. The room is `assets/models/gallery.glb`, its daylight is baked (`assets/tex/gallery_light.webp`, vertices, `assets/env/gallery.hdr`), so moving a wall there means baking again
 - `js/body.js` damage on anything that is not the painted wall: scratches, dents, burns, paint, broken glass (`STUFF` is what a thing is made of)
 - `js/debris.js`, `js/peel.js` flakes, dust, sparks, peeled sheets
 - `js/ui.js`, `js/audio.js` panels, sounds
@@ -28,4 +29,4 @@ Rules
 - Every photo, model and sound needs an entry in its JSON file, or it can't ship.
 - Anything new that changes the picture has to be in the take: in `A.take.hold()` and `back()` if it is state, a `A.rec?.note()` if it is something the user does. Use `rnd` for chance and `sim.clock` for time, not `Math.random` and `performance.now()`.
 - After raw WebGL calls, call `renderer.resetState()`.
-- Test addresses: `?q=light|high|ultra&photo=1024|2048&sim=2048&tool=key&place=street|underpass|yard|room&wall=small|full|mural`. For video: `codec=vp09.00.51.08` where H.264 is missing, `long=640` for a small one
+- Test addresses: `?q=light|high|ultra&photo=1024|2048&sim=2048&tool=key&place=street|underpass|yard|room|gallery&wall=small|full|mural`. For video: `codec=vp09.00.51.08` where H.264 is missing, `long=640` for a small one

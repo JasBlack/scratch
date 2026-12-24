@@ -141,14 +141,15 @@ const MAIN = /* glsl */`
 `;
 
 // the rest of the building's wall, the same brick, level with the bare wall behind the paint
-export function brickMaterial(u, y0) {
+// f = -1: a wall that faces the other way
+export function brickMaterial(u, y0, f = 1) {
   const mat = new THREE.MeshStandardMaterial({ roughness: .95 });
-  mat.customProgramCacheKey = () => 'brick'; mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uBrick: u.uBrick, uBrickN: u.uBrickN, uBrickMM: u.uBrickMM, uSizeMM: u.uSizeMM, uBase: u.uBase, uTint: u.uTint, uY0: y0 });
+  mat.customProgramCacheKey = () => 'brick' + f; mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uBrick: u.uBrick, uBrickN: u.uBrickN, uBrickMM: u.uBrickMM, uSizeMM: u.uSizeMM, uBase: u.uBase, uTint: u.uTint, uY0: y0 });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uBrick,uBrickN; uniform float uBrickMM,uY0; uniform vec2 uSizeMM; uniform int uBase; uniform vec3 uTint;\n' + NOISE + PARS.slice(PARS.indexOf('vec3 lin('), PARS.indexOf('vec3 snap(')) + PARS.slice(PARS.indexOf('vec3 brickCol('), PARS.indexOf('// colour of the stack at layer')))
       
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=uBase==2?.62:roughness;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=uBase==2?.35:0.;')
       .replace('#include <map_fragment>', 'vec2 mm=vec2(vW.x*1000.+uSizeMM.x*.5,(vW.y-uY0)*1000.+uSizeMM.y*.5); vec3 bc=brickCol(mm,dFdx(mm),dFdy(mm)); float low=smoothstep(.75,0.,vW.y+.25*fbm(mm*.004)); bc*=mix(1.,.42,low); diffuseColor.rgb=bc;')
-      .replace('#include <normal_fragment_maps>', 'vec3 bn=texture2D(uBrickN,mm/uBrickMM).xyz*2.-1.; normal=normalize((viewMatrix*vec4(normalize(vec3(bn.xy*1.3,1.)),0.)).xyz);'); };
+      .replace('#include <normal_fragment_maps>', 'vec3 bn=texture2D(uBrickN,mm/uBrickMM).xyz*2.-1.; normal=normalize((viewMatrix*vec4(normalize(vec3(bn.xy*1.3,1.)*FACE),0.)).xyz);'.replace('FACE', f.toFixed(1))); };
   return mat;
 }
