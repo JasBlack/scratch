@@ -6,13 +6,13 @@ export const TW = 192, TH = 120;          // small copies used for thickness, co
 const FW = 384, FH = 240;                 // resolution of the thickness field
 
 export class Layers {
-  constructor(gl, { w, h, slots }) {
+  constructor(gl, { w, h, slots, bare = 896 }) {
     this.gl = gl; this.slots = slots;
-    this.s3tc = gl.getExtension('WEBGL_compressed_texture_s3tc');
-    if (!this.s3tc) { w = Math.min(w, 896); h = Math.min(h, 560); }
+    const dx = gl.getExtension('WEBGL_compressed_texture_s3tc'), et = !dx && gl.getExtension('WEBGL_compressed_texture_etc'); // computers read the first, phones the second, both half a byte a pixel
+    this.packed = dx ? 'bc1' : et ? 'etc' : ''; this.fmt = dx ? dx.COMPRESSED_RGB_S3TC_DXT1_EXT : et ? et.COMPRESSED_RGB8_ETC2 : gl.RGB565; if (!this.packed && w > bare) { w = bare; h = bare * .625; } if (this.packed === 'etc') { w = Math.min(w, 1024); h = Math.min(h, 640); }
     this.w = w; this.h = h; this.levels = Math.floor(Math.log2(Math.max(w, h))) + 1;
     this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, this.levels, this.s3tc ? this.s3tc.COMPRESSED_RGB_S3TC_DXT1_EXT : gl.RGB565, w, h, slots);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, this.levels, this.fmt, w, h, slots);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
@@ -22,7 +22,7 @@ export class Layers {
     this.workers = Array.from({ length: nW }, () => { const k = new Worker(new URL('./bc1.worker.js', import.meta.url)); k.busy = false; k.onmessage = e => { k.busy = false; this.pump(); this.pending.get(e.data.id)?.(e.data); this.pending.delete(e.data.id); }; return k; });
   }
 
-  job(msg) { return new Promise(res => { const id = ++this.id; this.pending.set(id, res); this.waiting.push({ id, w: this.w, h: this.h, compressed: !!this.s3tc, ...msg }); this.pump(); }); }
+  job(msg) { return new Promise(res => { const id = ++this.id; this.pending.set(id, res); this.waiting.push({ id, w: this.w, h: this.h, packed: this.packed, ...msg }); this.pump(); }); }
   pump() { for (const k of this.workers) if (!k.busy && this.waiting.length) { k.busy = true; k.postMessage(this.waiting.shift()); } }
 
   async load(slot, src) {
@@ -37,7 +37,7 @@ export class Layers {
     while (n-- > 0 && this.done.length) {
       const { slot, mips, res } = this.done.shift(); let w = this.w, h = this.h; any = true;
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
-      mips.forEach((m, l) => { if (this.s3tc) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, slot, w, h, 1, this.s3tc.COMPRESSED_RGB_S3TC_DXT1_EXT, m);
+      mips.forEach((m, l) => { if (this.packed) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, slot, w, h, 1, this.fmt, m);
         else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, slot, w, h, 1, gl.RGB, gl.UNSIGNED_SHORT_5_6_5, m); w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); });
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); this.ready[slot] = 1; res();
     }

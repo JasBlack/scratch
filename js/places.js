@@ -1,8 +1,7 @@
 // The places the wall can stand in: what the wall is made of, the light, the ground, and the things around it.
 // Every thing in a place is a Body, so every tool works on it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { models, fit } from './start.js';
 import { brickMaterial } from './wall.js';
 import { Body } from './body.js';
 import { buildGallery } from './gallery.js';
@@ -31,10 +30,10 @@ export const PLACES = {
 };
 
 export function makePlaces(scene, A) {
-  const U = A.wall.userData.u, R = A.renderer, tl = new THREE.TextureLoader(), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), hits = [], at = new THREE.Vector3();
+  const U = A.wall.userData.u, R = A.renderer, tl = new THREE.TextureLoader(), L = models(), hits = [], at = new THREE.Vector3();
   const S = { bodies: [], spots: [], id: null, range: [-3, 3], uY: { value: 1.5 } }; let g = null, job = 0, thick = .055;
   const X = v => typeof v === 'number' ? v : (v[0] === 'R' ? 1 : -1) * MM_W / 2000 + parseFloat(v.slice(1));
-  const tex = (f, srgb, wait) => { const t = tl.load('assets/tex/' + f, () => 0, undefined, () => 0); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = (f, srgb, wait) => { const t = tl.load('assets/tex/' + f, fit, undefined, () => 0); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const mats = {}; const mat = (n, o = {}, orm) => mats[n + JSON.stringify(o)] ||= new THREE.MeshStandardMaterial({ map: tex(n + '_albedo.webp', 1), normalMap: tex(n + '_normal.webp'), roughness: .93, ...(orm ? { roughnessMap: tex(n + '_orm.webp'), roughness: 1 } : {}), ...o });
   const add = m => { m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   // boxes and floors whose texture keeps its real size: s metres per tile

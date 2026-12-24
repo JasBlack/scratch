@@ -1,6 +1,6 @@
 // Turns one picture into a mip chain, cover-cropped to the wall, compressed as BC1 (DXT1) when the
 // graphics card can read it: a hundred 2048 px layers then need ~180 MB of video memory instead of 1.4 GB.
-// Without BC1 (most phones) it returns plain RGB565 pixels at a smaller size.
+// Phones read ETC2 instead (same size). Without either it returns plain RGB565 pixels at a smaller size.
 
 function levels(w, h) { return Math.floor(Math.log2(Math.max(w, h))) + 1; }
 
@@ -62,6 +62,31 @@ function bc1(px, w, h) {
   return out;
 }
 
+// ETC1 blocks, which every ETC2 chip reads: two halves, each one colour with four brightness steps
+const STEPS = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]];
+const HALVES = [0, 1].map(f => [0, 1].map(s => Array.from({ length: 16 }, (_, i) => i).filter(i => (f ? i >> 3 : (i & 3) >> 1) === s))); // pixels of each half, side by side (0) or on top of each other (1)
+function etc(px, w, h) {
+  const bw = (w + 3) >> 2, bh = (h + 3) >> 2, out = new Uint8Array(bw * bh * 8), P = [new Float32Array(16), new Float32Array(16), new Float32Array(16)], m = new Float32Array(12), q = new Int32Array(6), c = new Int32Array(6); let o = 0;
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++, o += 8) {
+    for (let i = 0; i < 16; i++) { const p = (Math.min(h - 1, by * 4 + (i >> 2)) * w + Math.min(w - 1, bx * 4 + (i & 3))) * 4; for (let k = 0; k < 3; k++) P[k][i] = px[p + k]; }
+    // the split whose halves differ most in colour leaves the least inside each half
+    let flip = 0, best = -1; for (let f = 0; f < 2; f++) { let e = 0; for (let k = 0; k < 3; k++) { for (let s = 0; s < 2; s++) { let t = 0; for (const i of HALVES[f][s]) t += P[k][i]; m[f * 6 + s * 3 + k] = t / 8; } e += (m[f * 6 + k] - m[f * 6 + 3 + k]) ** 2; } if (e > best) { best = e; flip = f; } }
+    let near = 1; for (let j = 0; j < 6; j++) q[j] = Math.round(m[flip * 6 + j] * 31 / 255); for (let k = 0; k < 3; k++) { const d = q[k + 3] - q[k]; if (d < -4 || d > 3) near = 0; }
+    if (!near) for (let j = 0; j < 6; j++) q[j] = Math.round(m[flip * 6 + j] / 17);
+    for (let j = 0; j < 6; j++) c[j] = near ? q[j] << 3 | q[j] >> 2 : q[j] * 17;
+    for (let k = 0; k < 3; k++) out[o + k] = near ? q[k] << 3 | (q[k + 3] - q[k] & 7) : q[k] << 4 | q[k + 3];
+    let hi = 0, lo = 0, tab = 0;
+    for (let s = 0; s < 2; s++) {
+      let bt = 0, be = 1e9; const H = HALVES[flip][s], d = i => (P[0][i] - c[s * 3] + P[1][i] - c[s * 3 + 1] + P[2][i] - c[s * 3 + 2]) / 3;
+      for (let t = 0; t < 8; t++) { const [a, b] = STEPS[t]; let e = 0; for (const i of H) { const x = Math.abs(d(i)), y = Math.min(Math.abs(x - a), Math.abs(x - b)); e += y * y; } if (e < be) { be = e; bt = t; } }
+      const [a, b] = STEPS[bt]; tab |= bt << (s ? 2 : 5);
+      for (const i of H) { const x = d(i), n = (i & 3) * 4 + (i >> 2); if (x < 0) hi |= 1 << n; if (Math.abs(x) > (a + b) / 2) lo |= 1 << n; }
+    }
+    out[o + 3] = tab | near << 1 | flip; out[o + 4] = hi >> 8; out[o + 5] = hi; out[o + 6] = lo >> 8; out[o + 7] = lo;
+  }
+  return out;
+}
+
 function rgb565(px, w, h) {
   const out = new Uint16Array(w * h);
   for (let i = 0, p = 0; i < out.length; i++, p += 4) out[i] = to565(px[p], px[p + 1], px[p + 2]);
@@ -69,7 +94,7 @@ function rgb565(px, w, h) {
 }
 
 onmessage = async e => {
-  const { id, blob, url, w, h, compressed, thumbW, thumbH } = e.data;
+  const { id, blob, url, w, h, packed, thumbW, thumbH } = e.data;
   try {
     const b = blob || await (await fetch(url)).blob();
     const bmp = await createImageBitmap(b);
@@ -81,7 +106,7 @@ onmessage = async e => {
       return g.getImageData(0, 0, W, H).data;
     };
     let px = cover(w, h), W = w, H = h; const mips = [], n = levels(w, h);
-    for (let l = 0; l < n; l++) { mips.push(compressed ? bc1(px, W, H) : rgb565(px, W, H)); if (l < n - 1) [px, W, H] = halve(px, W, H); }
+    for (let l = 0; l < n; l++) { mips.push(packed === 'bc1' ? bc1(px, W, H) : packed === 'etc' ? etc(px, W, H) : rgb565(px, W, H)); if (l < n - 1) [px, W, H] = halve(px, W, H); }
     const thumb = thumbW ? new Uint8Array(cover(thumbW, thumbH).buffer) : null;
     bmp.close();
     postMessage({ id, mips, thumb }, [...mips.map(m => m.buffer), ...(thumb ? [thumb.buffer] : [])]);

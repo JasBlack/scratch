@@ -2,8 +2,7 @@
 // round the room) is baked: into tex/gallery_light.webp for the big faces, into the vertices for pipes, rails and frames.
 // The key light and its shadows are live. The surfaces are drawn here from where they are in the room, so they need no UVs.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { models } from './start.js';
 import { NOISE } from './noise.glsl.js';
 import { MM_W, MM_H, WALL_Y } from './space.js';
 
@@ -58,7 +57,7 @@ export function buildGallery(k) {
   const back = surf('wall', { t: 'limewash' }), mats = { back, wall: back, concrete: surf('board', { t: 'boarded' }), floor: surf('floor', { t: 'polished' }), door: surf('door'), oak: surf('oak', { t: 'oak', roughness: .46 }),
     zinc: surf('duct', { color: 0xb9bcbe, metalness: .85, roughness: .42 }, false), white: surf('part', { color: 0xdedcd6, roughness: .55 }, false), black: surf('part', { color: 0x1b1b1d, roughness: .48 }, false), red: surf('part', { color: 0xa3160f, roughness: .32 }, false), green: surf('part', { color: 0x0a6b34, roughness: .4, emissive: 0x0d8f45, emissiveIntensity: .8 }, false), gap: new THREE.MeshBasicMaterial({ color: 0x050505 }), opal: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.42, 1.28) }), glass: glass() }; mats.leg = mats.black;
   return (async () => {
-    const [gl, lt] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/models/gallery.glb'), new THREE.TextureLoader().loadAsync('assets/tex/gallery_light.webp')]);
+    const [gl, lt] = await Promise.all([models().loadAsync('assets/models/gallery.glb'), new THREE.TextureLoader().loadAsync('assets/tex/gallery_light.webp')]);
     lt.flipY = false; lt.anisotropy = 4; light.value = lt; own.push(lt); const bench = new THREE.Group(), geo = {};
     gl.scene.updateMatrixWorld(true); gl.scene.traverse(m => { if (m.isMesh) geo[m.material.name] = [m.geometry, m.matrixWorld.clone()]; });
     for (const [n, [g, mw]] of Object.entries(geo)) { if (g.attributes.uv) g.setAttribute('lm', g.attributes.uv); if (g.attributes.color) g.setAttribute('lit', g.attributes.color); g.deleteAttribute('uv'); g.deleteAttribute('color');

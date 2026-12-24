@@ -47,6 +47,7 @@ button.panel-title:focus-visible{outline:2px solid var(--accent2);outline-offset
 #boot .tagline{background:var(--case);padding:2px 8px;max-width:min(420px,90vw);text-align:center;line-height:1.6}
 #boot .bar{width:150px;height:2px;background:var(--track);border-radius:2px;overflow:hidden}#boot .bar b{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 body.ready #boot{opacity:0;visibility:hidden}body.failed #boot .bar{display:none}
+#bootWhy,#again{display:none}body.failed #bootWhy:not(:empty){display:block;max-width:min(420px,90vw);text-align:center;font:9px/1.5 var(--mono);color:var(--muted);background:var(--case);padding:2px 8px;overflow-wrap:anywhere;user-select:text}body.failed #again{display:inline-flex;margin-top:8px}
 body.hideui #side,body.hideui #hint,body.hideui #place,body.hideui #vig{opacity:0;pointer-events:none}body.hideui #side>*{pointer-events:none}
 #drop{position:fixed;inset:18px;border:2px dashed var(--accent);border-radius:16px;display:none;place-items:center;font:500 14px var(--mono);color:var(--accent);background:#0b0b0ccc;z-index:15;pointer-events:none}
 body.dropping #drop{display:grid}
@@ -57,10 +58,10 @@ dialog::backdrop{background:#000a}#credText{max-height:56vh;overflow:auto;margin
   #side{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:52vh;gap:5px;padding-bottom:env(safe-area-inset-bottom)}
   .fold{display:block}.panel.head{order:-1;padding:9px 13px}
   #tools{display:flex;overflow-x:auto;scrollbar-width:none;margin-bottom:9px;padding-bottom:3px;touch-action:pan-x}#tools button{flex:0 0 44px;height:44px}
-  #side.small #pPlace,#side.small #pPaint,#side.small #pLight,#side.small #pMore,#side.small .out{display:none}
+  #side.small #pPlace,#side.small #pPaint,#side.small #pLight,#side.small #pMore,#side.small #pShapes,#side.small .out{display:none}
   .panel.out .row{margin-bottom:6px}
-  #place{top:auto;bottom:auto;top:58px;right:10px}#place button{height:36px}
-  #hint{left:50%;top:10px;bottom:auto;max-width:92vw}#hint .keys{display:none}
+  #place{bottom:auto;top:10px;right:10px}#place button{height:36px}
+  #hint{left:50%;top:66px;bottom:auto;max-width:92vw}#hint .keys{display:none}
 }
 body[data-ui=light] .panel-title #toolName,body[data-ui=light] #credText a,body[data-ui=light] .key[aria-pressed=true],body[data-ui=light] .lcd{color:#0c7a3a}
 #where,#shapes{display:grid;grid-template-columns:1fr 1fr;margin-bottom:9px}#shapes{grid-template-columns:1fr 1fr 1fr}#where button,#shapes button{justify-content:center}#shapes .busy{opacity:.5}#pPlace .opt{margin:0}

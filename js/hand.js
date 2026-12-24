@@ -1,7 +1,6 @@
 // The hand, what it holds, and the arm behind it.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { models } from './start.js';
 import { GripSolver, Cloud, sample } from './grip.js';
 import { Sleeve } from './sleeve.js';
 import { Arm, outline, free } from './arm.js';
@@ -18,7 +17,7 @@ export class Hand {
   constructor(scene, A) {
     this.A = A; this.scene = scene; this.group = new THREE.Group(); this.group.visible = false; scene.add(this.group);
     this.hold = new THREE.Group(); this.group.add(this.hold); this.tools = {}; this.skins = Object.keys(SKIN); this.skin = A.store.get('skin', 'tan'); if (!SKIN[this.skin]) this.skin = 'tan'; this.stuck = [];
-    this.L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); this.s = { z: .03, phi: 0, roll: 0, pitch: 0, kick: 0, p: V(), S: V(.4, .3, .7), first: true }; this.ready = this.load().catch(e => console.warn('hand', e));
+    this.L = models(); this.s = { z: .03, phi: 0, roll: 0, pitch: 0, kick: 0, p: V(), S: V(.4, .3, .7), first: true }; this.ready = this.load().catch(e => console.warn('hand', e));
   }
   async load() {
     const g = await this.L.loadAsync('assets/models/hand.glb'); this.arm = g.scene; this.bones = {}; g.scene.traverse(o => { if (o.isBone) { o.name = o.userData.name || o.name; this.bones[o.name] = o; } else o.name = '_' + o.name; if (o.isSkinnedMesh) this.mesh = o; });

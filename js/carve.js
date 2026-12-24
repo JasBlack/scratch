@@ -8,14 +8,14 @@ import { FIELD, COPY_V, COPY_F, LEFT_F, OP_V, OP_F, MARK_F, PROBE_F } from './ca
 import { solidMaterial, solidShadow } from './marble.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), B = 14, C = 16; // a brick's own voxels, and with its border
-const SIZES = { light: { vox: 2, grid: [16, 32, 8], undo: 4 }, high: { vox: 1.25, grid: [32, 32, 8], undo: 4 }, ultra: { vox: 1, grid: [32, 32, 14], undo: 6 } };
+const SIZES = { phone: { vox: 2, grid: [16, 16, 8], undo: 4 }, light: { vox: 2, grid: [16, 32, 8], undo: 4 }, high: { vox: 1.25, grid: [32, 32, 8], undo: 4 }, ultra: { vox: 1, grid: [32, 32, 14], undo: 6 } };
 // how well each tool gets into stone, against how it does in paint
 const STONE = { hammer: 1, chisel: .95, router: 1, grinder: 1, banger: 1.3, sander: 1, key: .3, coin: .25, knife: .3, claws: .15, scraper: .22, brush: .3, jet: .12 };
 const GONE = new Set([0, 1, 3, 4, 6, 7, 10, 11, 2]); // passes that take material away
 
 export class Bricks { // the store on the card
   constructor(A) {
-    const gl = this.gl = A.sim.gl; this.A = A; const S = SIZES[A.qName] || SIZES.high; this.vox = S.vox; this.K = Math.min(8, gl.getParameter(gl.MAX_COLOR_ATTACHMENTS), gl.getParameter(gl.MAX_DRAW_BUFFERS)) >= 8 ? 8 : 4;
+    const gl = this.gl = A.sim.gl; this.A = A; const S = A.quality.px ? SIZES.phone : SIZES[A.qName] || SIZES.high; this.vox = S.vox; this.K = Math.min(8, gl.getParameter(gl.MAX_COLOR_ATTACHMENTS), gl.getParameter(gl.MAX_DRAW_BUFFERS)) >= 8 ? 8 : 4;
     this.none = this.tex3(gl.R8, [1, 1, 1]); this.none2 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.none2); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 1, 1); // stand-ins: every sampler needs something of its kind
     this.main = this.store(S.grid); this.spare = this.store([S.grid[0], S.grid[1], S.undo]); this.was = this.tex3(gl.R16F, S.grid.map(x => x * C)); this.wasF = this.fbos(this.was, S.grid[2] * C);
     const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); this.ib = gl.createBuffer(); this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);

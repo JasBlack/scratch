@@ -24,7 +24,7 @@ No build step. Serve the folder and open it:
 python3 -m http.server
 ```
 
-Needs WebGL 2. Under "more", detail can be set to light, high or ultra.
+Needs WebGL 2. Phones get a lighter plan of their own, and step down by themselves if the browser runs out of graphics memory. Under "more", detail can be set to light, high or ultra.
 
 ## Credits
 

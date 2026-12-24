@@ -11,6 +11,7 @@ import { Hand } from './hand.js';
 import { setupShapes } from './stands.js';
 import { makePlaces, PLACES } from './places.js';
 import { setupUI } from './ui.js';
+import { boot, fail, openCard, onLoss, visit, pocket, LIMIT } from './start.js';
 import { holdBodies, backBodies } from './body.js';
 import { MM_W, MM_H, WALL_Y, WALLS, GROUND, setWall, setBase, toWorld, toMM, rnd, seed, clamp, damp } from './space.js';
 
@@ -23,25 +24,21 @@ const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, inn
 const weak = () => { // software drawing, phones' chips and older built-in graphics start on the light wall
   if (phone || (navigator.deviceMemory || 8) < 4) return true; try { const g = document.createElement('canvas').getContext('webgl2'), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|mali|adreno|powervr|intel(?!.*\barc\b)/i.test(n); } catch (e) { return false; } };
 const qName = Q.get('q') || store.get('quality', null) || (weak() ? 'light' : 'high'), quality = { ...(LEVELS[qName] || LEVELS.high) };
-const wallName = WALLS[Q.get('wall')] ? Q.get('wall') : WALLS[store.get('wall')] ? store.get('wall') : 'full'; setWall(wallName); quality.sim = quality.sim[wallName]; if (Q.get('photo')) quality.photo = +Q.get('photo'); if (Q.get('sim')) quality.sim = +Q.get('sim');
-
-const boot = msg => { const e = $('#bootText'); if (e) e.textContent = msg; };
-const fail = msg => { document.body.classList.add('failed'); boot(msg); };
+if (phone) visit(store); const lean = store.get('lean', 0), small = qName === 'light' && (phone || lean) ? pocket(lean) : null; // phones have a plan of their own
+const wallName = WALLS[Q.get('wall')] ? Q.get('wall') : WALLS[store.get('wall')] ? store.get('wall') : 'full'; setWall(wallName); quality.sim = quality.sim[wallName]; if (small) { Object.assign(quality, small, { photo: small.photo[0], bare: small.photo[1] }); LIMIT.tex = small.tex; } if (Q.get('photo')) quality.photo = +Q.get('photo'); if (Q.get('sim')) quality.sim = +Q.get('sim');
 
 async function start() {
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); } catch (e) { return fail(store.get('fellBack', 0) ? 'The graphics card ran out of memory and the browser paused 3D here. Close this tab and open the page again, it will start on the light wall.' : 'The wall needs WebGL2. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on.'); }
-  const gl = renderer.getContext();
-  // a card that runs out of memory gets the next lighter wall instead of a blank page
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const next = { ultra: 'high', high: 'light' }[qName]; if (!next) return fail('The graphics card stopped. Reload the page to start again.'); document.body.classList.remove('ready'); boot('lighter wall for this graphics card'); store.set('quality', next); store.set('fellBack', 1); if (store.get('quality', null) !== next) return fail('The graphics card ran out of memory. Close other tabs and reload.'); const u = new URL(location.href), had = u.searchParams.has('q'); u.searchParams.delete('q'); setTimeout(() => had ? location.replace(u) : location.reload(), 700); });
+  const renderer = await openCard(canvas, store, phone); if (!renderer) return;
+  const gl = renderer.getContext(); onLoss(canvas, store, qName); // a card that runs out of memory gets the next lighter wall instead of a blank page
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 
   quality.sim = Math.min(quality.sim, gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const placeName = PLACES[Q.get('place')] ? Q.get('place') : PLACES[store.get('place')] ? store.get('place') : 'street'; setBase(PLACES[placeName].low);
   const sim = new Sim(gl, { w: quality.sim, h: quality.sim * .625, widthMM: MM_W, heightMM: MM_H });
+  if (small) sim.maxTiles = small.undo; // a tile is 1 MB
   const maxLayers = Math.min(140, gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS));
   const photos = await (await fetch('assets/photos/photos.json')).json();
-  const layers = new Layers(gl, { w: quality.photo, h: quality.photo * .625, slots: Math.min(maxLayers, photos.length + 28) });
+  const layers = new Layers(gl, { w: quality.photo, h: quality.photo * .625, slots: Math.min(maxLayers, photos.length + 28), bare: quality.bare });
   const DEF = Math.min(photos.length, layers.slots - 1);
   boot('mixing paint');
   await layers.sheet('assets/photos/thumbs.webp', DEF);

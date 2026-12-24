@@ -44,7 +44,7 @@ function tools() {
 
 // Undo. Every body that was touched has a second pair of maps with how it looked when the stroke began (`was`). When the
 // next stroke begins, only the piece the last one changed is kept (a SNAP entry) and `was` catches up there.
-const SNAP = [], CAP = 150e6; let snapBytes = 0;
+const SNAP = [], CAP = 150e6, cap = b => b.A.quality.snap * 1e6 || CAP; let snapBytes = 0;
 const copyTo = (r, a, b, from = null, to = null) => a.forEach((t, i) => { if (!t) return; r.initRenderTarget(b[i]); const k = i ? 2 : 1, g = b[i].texture.generateMipmaps; b[i].texture.generateMipmaps = false; r.copyTextureToTexture(t.texture, b[i].texture, from && new THREE.Box2(new THREE.Vector2(from[0] / k, from[1] / k), new THREE.Vector2(from[2] / k, from[3] / k)), to && new THREE.Vector2(to[0] / k, to[1] / k)); b[i].texture.generateMipmaps = g; });
 const free = rt => rt?.forEach(t => t?.dispose()), grow = (r, b) => r ? [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])] : b;
 // a take: a thing is copied aside before it changes for the first time, and the undo copies it began with are kept
@@ -61,7 +61,7 @@ export class Body {
     this.A = A; this.root = root; this.name = o.name || 'thing'; this.made = part => madeOf(o.model || this.name, part, STUFF[o.stuff] ? o.stuff : 'metal'); this.flat = o.flat; this.wob = 0; this.rise = this.dry = this.tick = this.n = 0; this.cuts = []; this.turn = o.turn || 0;
     root.updateMatrixWorld(true); const b = o.box || new THREE.Box3().setFromObject(root); this.box = b; const e = o.box ? 0 : .02, x0 = b.min.x - e, y0 = b.min.y - e, W = b.max.x - b.min.x + e * 2, H = b.max.y - b.min.y + e * 2; Object.assign(this, { x0, y0, W, H });
     // small things are looked at from close by and get finer maps; big ones as fine as the memory allows
-    const [D, M, big] = { light: [1100, 2048, 1.7e6], ultra: [2600, 4096, 9e6] }[A.qName] || [2200, 4096, 5e6], d = o.density || Math.min(D, (o.max || M) / Math.max(W, H), Math.sqrt((o.car ? 8e6 : big) / (W * H))); this.px = [W, H].map(q => Math.max(64, Math.min(o.max || M, Math.round(q * d / 8) * 8)));
+    const [D, M, big] = { light: [1100, 2048, 1.7e6], ultra: [2600, 4096, 9e6] }[A.qName] || [2200, 4096, 5e6], fine = A.quality.px || (o.car ? 8e6 : big), room = Math.sqrt(fine * (A.quality.px && o.car ? 2 : 1) / (W * H)), d = o.density ? Math.min(o.density, A.quality.px ? room : 1e9) : Math.min(D, (o.max || M) / Math.max(W, H), room); this.px = [W, H].map(q => Math.max(64, Math.min(o.max || M, Math.round(q * d / 8) * 8)));
     this.mu = { uDam: { value: black }, uPnt: { value: black }, uWet: { value: black }, uLive: { value: 0 }, uBx: { value: new THREE.Vector4(x0, y0, W, H) }, uOld: { value: o.old || 0 } }; this.stars = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));
     this.kinds = []; this.meshes = []; this.skin(o.car); this.K = STUFF[this.kinds[0]]; this.stuff = this.kinds[0]; this.chip = this.K.chip; this.sph = b.getBoundingSphere(new THREE.Sphere()); this.home = { p: root.position.clone(), r: root.rotation.clone() };
   }
@@ -134,7 +134,7 @@ export class Body {
   sample(hit) { if (hit?.point) this.under([hit.point.x * 1000 + MM_W / 2, (hit.point.y - WALL_Y) * 1000 + MM_H / 2]); }
 
   // the last stroke is over: keep the piece it changed as it was before
-  seal() { const e = this.open; this.open = null; if (!e?.rect || !this.was) return; const [x0, y0, x1, y1] = e.rect, w = x1 - x0, h = y1 - y0, r = this.A.renderer; e.rt = this.pair([w, h]); e.bytes = w * h * 5; copyTo(r, this.was, e.rt, e.rect, [0, 0]); copyTo(r, [this.dam, this.paint], this.was, e.rect, [x0, y0]); snapBytes += e.bytes; while (SNAP.length > 1 && snapBytes > CAP) drop(0); }
+  seal() { const e = this.open; this.open = null; if (!e?.rect || !this.was) return; const [x0, y0, x1, y1] = e.rect, w = x1 - x0, h = y1 - y0, r = this.A.renderer; e.rt = this.pair([w, h]); e.bytes = w * h * 5; copyTo(r, this.was, e.rt, e.rect, [0, 0]); copyTo(r, [this.dam, this.paint], this.was, e.rect, [x0, y0]); snapBytes += e.bytes; while (SNAP.length > 1 && snapBytes > cap(this)) drop(0); }
   save() { this.hold(); this.wake(); this.seal(); if (!this.was || !this.fresh) { this.was ||= this.pair(); copyTo(this.A.renderer, [this.dam, this.paint], this.was); this.fresh = true; } SNAP.push(this.open = { body: this, bytes: 0, rect: null, rt: null, stars: this.stars.map(q => q.clone()), cuts: copyCuts(this) }); }
   undo() {
     this.seal(); let i = SNAP.length - 1; while (i >= 0 && SNAP[i].body !== this) i--; if (i < 0) return false; this.hold(); const s = SNAP[i], r = this.A.renderer; if (s.rt) { const all = [0, 0, s.rect[2] - s.rect[0], s.rect[3] - s.rect[1]]; for (const to of [[this.dam, this.paint], this.was]) copyTo(r, s.rt, to, all, s.rect); } s.stars.forEach((q, k) => this.stars[k].copy(q)); this.cuts = s.cuts; if (this.rise) this.rise = 6; drop(i); this.remip(); return true;
